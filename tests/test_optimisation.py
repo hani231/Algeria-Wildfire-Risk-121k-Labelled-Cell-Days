@@ -174,7 +174,8 @@ def test_final_2025_matches_frozen_decision_and_predictions():
     # Le gel est antérieur au premier commit contenant le résultat 2025.
     first = subprocess.run(['git', '-C', str(ROOT), 'log', '--diff-filter=A', '--format=%H', '--',
                             'results/test_final_kfold/result.json'], capture_output=True, text=True).stdout.split()
-    if first:
+    known = subprocess.run(['git', '-C', str(ROOT), 'cat-file', '-e', result['freeze_commit'] + '^{commit}'])
+    if first and known.returncode == 0:  # un clone superficiel (CI) n'a pas l'historique du gel
         ancestor = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor',
                                    result['freeze_commit'], first[-1]])
         assert ancestor.returncode == 0 and result['freeze_commit'] != first[-1]
