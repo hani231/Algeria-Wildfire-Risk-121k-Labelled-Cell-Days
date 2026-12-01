@@ -28,7 +28,8 @@ def roc_pr(lot=LOT, out=FIGURES, file='predictions_validation.csv', suffix='2024
         p, r, _ = precision_recall_curve(data.label, data[name])
         from sklearn.metrics import average_precision_score, roc_auc_score
         a.plot(fpr, tpr, color=COLORS[name], label=f'{name} ({roc_auc_score(data.label, data[name]):.3f})')
-        b.plot(r, p, color=COLORS[name], label=f'{name} ({average_precision_score(data.label, data[name]):.3f})')
+        if name != 'Zero-R':  # score constant : sa « courbe » PR se réduit à la prévalence (pointillés)
+            b.plot(r, p, color=COLORS[name], label=f'{name} ({average_precision_score(data.label, data[name]):.3f})')
     a.plot([0, 1], [0, 1], ls=':', c='k', lw=.8)
     b.axhline(data.label.mean(), ls=':', c='k', lw=.8)
     a.set(xlabel='Taux de faux positifs', ylabel='Rappel', title=f'ROC {suffix} (AUC)')

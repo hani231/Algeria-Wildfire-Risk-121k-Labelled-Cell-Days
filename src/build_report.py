@@ -67,7 +67,7 @@ def published_tables():
         effects = pd.read_csv(ROOT/f'results/audit_siad03/statistiques_{suffix}.csv').set_index('variable')
         statistics.append({'Appariement': pairing, 'Température maximale (°C)': effects.at['temp_max', 'ecart_annuel_moyen'],
                            'Humidité moyenne (points)': effects.at['rh_mean', 'ecart_annuel_moyen']})
-    return {
+    return {**kfold_tables(),
         'APPARIEMENTS': pd.DataFrame(statistics),
         'TEMPERATURE': temperature.rename(columns={'stratum': 'Intervalle (°C)', 'n': 'Cellules-jours',
                                                    'tp': 'VP', 'fp': 'FP', 'fn': 'FN', 'tn': 'VN'}),
@@ -83,6 +83,61 @@ def published_tables():
         'ABLATION': ablation.rename_axis('Variables').reset_index().rename(columns={'f1':'F1 moyen','average_precision':'AP moyenne'}),
         'TEST': pd.DataFrame([{label:final[key] for key,label in columns.items()}]),
     }
+
+
+def kfold_tables():
+    """Tableaux du lot K-Fold, des tests statistiques et du test 2025 associé."""
+    lot, stats = ROOT/'results/optimisation_kfold', ROOT/'results/statistical_tests'
+    manifest = json.loads((lot/'manifest.json').read_text())['models']
+    search = pd.DataFrame([{'Modèle': n, 'Recherche': {'grid': 'Grille', 'random': 'Aléatoire'}[i['search']],
+                            'Candidats': i['candidates'], 'Ajustements': 5*i['candidates'],
+                            'Lignes par pli': int(sum(i['fit_rows_per_fold'])/5), 'Durée (s)': int(round(i['cv_seconds']))}
+                           for n, i in manifest.items()])
+    cv = pd.read_csv(lot/'cv_summary.csv')
+    val = pd.read_csv(lot/'validation_2024.csv')
+    def pick(frame, stage, col, extra=None):
+        part = frame[frame.stage.eq(stage)] if extra is None else frame[frame.stage.eq(stage) & extra(frame)]
+        return part.set_index('model')[col]
+    at50 = lambda f: f.operating_point.eq('0.50')
+    before = pd.DataFrame({'AP CV défaut': pick(cv, 'défaut', 'cv_average_precision_mean'),
+                           'AP CV optimisé': pick(cv, 'optimisé', 'cv_average_precision_mean'),
+                           'Écart-type': pick(cv, 'optimisé', 'cv_average_precision_std'),
+                           'AP 2024 défaut': pick(val, 'défaut', 'average_precision', at50),
+                           'AP 2024 optimisé': pick(val, 'optimisé', 'average_precision', at50)})
+    before.insert(2, 'Gain CV', before['AP CV optimisé'] - before['AP CV défaut'])
+    cols = {'threshold': 'Seuil', 'accuracy': 'Acc.', 'precision': 'Préc.', 'recall': 'Rappel', 'f1': 'F1',
+            'f1_macro': 'F1 macro', 'f1_weighted': 'F1 pond.', 'roc_auc': 'ROC', 'average_precision': 'AP'}
+    tuned = val[val.stage.eq('optimisé') & val.operating_point.ne('0.50')].set_index('model')[list(cols)]
+    errors = val[val.stage.eq('optimisé') & val.operating_point.ne('0.50')].set_index('model')[['tp', 'fp', 'fn', 'tn']]
+    tables = {
+        'KF_RECHERCHE': search,
+        'KF_AVANT_APRES': before.rename_axis('Modèle').reset_index(),
+        'KF_2024': tuned.rename(columns=cols).rename_axis('Modèle').reset_index(),
+        'KF_ERREURS': errors.rename(columns={'tp': 'VP', 'fp': 'FP', 'fn': 'FN', 'tn': 'VN'}).rename_axis('Modèle').reset_index(),
+    }
+    mw = pd.read_csv(stats/'data/mann_whitney.csv')
+    tables['MANN_WHITNEY'] = mw[['variable', 'median_fire', 'median_no_fire', 'rank_biserial', 'effect_size']].rename(
+        columns={'variable': 'Variable', 'median_fire': 'Médiane feu', 'median_no_fire': 'Médiane sans feu',
+                 'rank_biserial': 'r bisérial', 'effect_size': 'Effet'})
+    chi = pd.read_csv(stats/'data/chi2.csv')
+    chi['variable'] = chi.variable.map({'month': 'Mois', 'fwi_class': 'Quartile FWI'})
+    tables['KHI2'] = chi[['variable', 'chi2', 'dof', 'cramers_v', 'min_expected']].rename(
+        columns={'variable': 'Croisement', 'chi2': 'Khi-deux', 'dof': 'ddl', 'cramers_v': 'V de Cramér',
+                 'min_expected': 'Effectif attendu min.'})
+    tables['SPEARMAN'] = pd.read_csv(stats/'data/spearman_redundant_pairs.csv').rename(
+        columns={'variable_1': 'Variable 1', 'variable_2': 'Variable 2', 'spearman_rho': 'rho'})
+    folds = pd.read_csv(stats/'models/friedman_folds_ap.csv')
+    folds['fold'] = folds.fold.str.replace('pli_', 'Pli ')
+    tables['FRIEDMAN'] = folds.rename(columns={'fold': 'Pli'})
+    mc = pd.read_csv(stats/'models/mcnemar_2024.csv')
+    tables['MCNEMAR'] = mc[['other', 'reference_right_other_wrong', 'reference_wrong_other_right']].rename(
+        columns={'other': 'Comparé au SVM', 'reference_right_other_wrong': 'SVM juste seul',
+                 'reference_wrong_other_right': 'Autre juste seul'})
+    test = ROOT/'results/test_final_kfold/all_models.csv'
+    if test.is_file():
+        t = pd.read_csv(test).set_index('model')
+        tables['KF_2025'] = t[list(cols)].rename(columns=cols).rename_axis('Modèle').reset_index()
+    return tables
 
 
 def verify_pdf(pdf):
