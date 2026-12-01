@@ -11,7 +11,8 @@ from src.explainability.alert_levels import alert_badge
 from src.explainability.shap_backend import make_explainer, sample_background
 from src.models import CONFIG
 from src.siad03_extensions.data import load_development
-from src.ui.services import ARTIFACTS, pipeline, training
+from src.ui.optimisation_page import kfold_pipelines
+from src.ui.services import ARTIFACTS, _load_pipeline, pipeline, training
 
 
 # Pyplot et les fonctions de tracé SHAP partagent une figure courante au sein du processus.
@@ -39,7 +40,9 @@ def validation():
 
 @st.cache_resource(show_spinner='Préparation de l’explicateur SHAP…')
 def get_explainer(name, artifact_stamp):
-    model = pipeline(name)
+    tuned = kfold_pipelines()
+    model = (_load_pipeline(tuned[name][0], artifact_stamp) if name in tuned and name not in ARTIFACTS
+             else pipeline(name))
     background = sample_background(training(), list(model.feature_names_in_))
     return make_explainer(model, background)
 
@@ -106,8 +109,9 @@ def explainability():
     signature, _, score = saved
     model_name, threshold, items = signature
     try:
-        row = shap_row(model_name, tuple(items), ARTIFACTS[model_name].stat().st_mtime_ns)
-    except ValueError as error:
+        path = ARTIFACTS.get(model_name) or kfold_pipelines()[model_name][0]
+        row = shap_row(model_name, tuple(items), path.stat().st_mtime_ns)
+    except (KeyError, ValueError) as error:
         st.error(f'Impossible d’expliquer cette observation. {error}')
         return
     values_dict = dict(items)
