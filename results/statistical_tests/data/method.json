@@ -1,0 +1,14 @@
+{
+  "population": "train 2012–2023 uniquement",
+  "n_train": 104979,
+  "raw_sha256": "cc260f954f76651c745c688c51e962a5fdbc4ee92d487ecd5577ba2aff7ecc26",
+  "alpha": 0.05,
+  "correction": "Benjamini–Hochberg (FDR) par famille de tests",
+  "shapiro_sample": 500,
+  "seed": 42,
+  "limits": [
+    "Dépendance spatio-temporelle des cellules-jours : p-values optimistes.",
+    "Négatifs appariés par le producteur : les taux de détection ne sont pas des risques absolus.",
+    "Association statistique, pas causalité."
+  ]
+}
