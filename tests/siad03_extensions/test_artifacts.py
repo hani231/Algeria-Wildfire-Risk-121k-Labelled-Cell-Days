@@ -40,7 +40,7 @@ def test_predictions_and_existing_metrics_are_reproduced():
 
 def test_statistics_reproduced_and_test_values_unused(monkeypatch):
     from src.siad03_extensions import data
-    raw = pd.read_csv(ROOT/'Dataset/dataset.csv')
+    raw = pd.read_csv(ROOT/'data/raw/dataset.csv')
     expected = load_development()[:2]
     raw.loc[raw.split.eq('test'), ['label','temp_max']] = -999
     monkeypatch.setattr(data.pd, 'read_csv', lambda *a, **k: raw.copy())

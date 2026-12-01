@@ -21,7 +21,7 @@ def sha256_file(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--data', type=Path, default=Path('Dataset/dataset.csv'))
+    parser.add_argument('--data', type=Path, default=Path('data/raw/dataset.csv'))
     parser.add_argument('--output', type=Path, default=Path('results/audit_siad03'))
     args = parser.parse_args()
     raw = pd.read_csv(args.data)

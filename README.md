@@ -10,7 +10,7 @@ Mini-projet de fouille de données (parcours A : classification supervisée). Si
 
 **Objectifs scientifiques.** (1) Nettoyer et explorer un jeu de données réel sans fuite d’information ; (2) tester statistiquement les associations entre variables et détections ; (3) implémenter, optimiser par validation croisée K-Fold (K = 5) et comparer Zero-R, K-NN, arbre de décision, Random Forest, Naïve Bayes et SVM ; (4) évaluer la règle retenue une seule fois sur une saison tenue à l’écart. **Objectif applicatif.** Une application qui explore les données, compare les modèles et classe une cellule-jour saisie à la main ou par fichier CSV, avec une probabilité.
 
-**Données.** [Algeria Wildfire Risk – 121k labelled cell-days](https://www.kaggle.com/datasets/abdelmaleknedjar/algeria-wildfire-risk-121k-labelled-cell-days) (CC BY 4.0 ; météo Open-Meteo/ERA5-Land, détections NASA FIRMS VIIRS, NDVI MODIS). Le brut versionné `Dataset/dataset.csv` (18 Mo) compte **121 869 lignes, 37 attributs et 1 423 cellules**, de juin à octobre 2012–2025 ; il dépasse donc les minimums de 10 000 lignes et 10 attributs. La cible `label` vaut 1 si une détection répond aux critères du producteur ; les négatifs sont échantillonnés par le producteur, ce qui limite l’interprétation à une classification rétrospective. [Dictionnaire](docs/dictionnaire_colonnes.md) · [Sources et attributions](docs/SOURCES.md)
+**Données.** [Algeria Wildfire Risk – 121k labelled cell-days](https://www.kaggle.com/datasets/abdelmaleknedjar/algeria-wildfire-risk-121k-labelled-cell-days) (CC BY 4.0 ; météo Open-Meteo/ERA5-Land, détections NASA FIRMS VIIRS, NDVI MODIS). Le brut versionné `data/raw/dataset.csv` (18 Mo) compte **121 869 lignes, 37 attributs et 1 423 cellules**, de juin à octobre 2012–2025 ; il dépasse donc les minimums de 10 000 lignes et 10 attributs. La cible `label` vaut 1 si une détection répond aux critères du producteur ; les négatifs sont échantillonnés par le producteur, ce qui limite l’interprétation à une classification rétrospective. [Dictionnaire](docs/dictionnaire_colonnes.md) · [Sources et attributions](docs/SOURCES.md)
 
 **Protocole (non négociable).**
 
@@ -58,7 +58,7 @@ python -m src.build_report --verify                                         # co
 
 | Dossier | Contenu |
 |---|---|
-| `Dataset/`, `data/` | Brut unique (`Dataset/dataset.csv`, rôle de `data/raw/`) et exports nettoyés historiques (`data/processed/`) |
+| `data/` | Brut unique `data/raw/dataset.csv` et exports nettoyés (`data/processed/`) |
 | `notebooks/` | 01 EDA et nettoyage · 02 prétraitement, fuites, normalisation, encodage · 03 entraînement, optimisation et évaluation · lots complémentaires |
 | `src/` | `app.py` (entrée Streamlit), `preprocessing.py`, `models.py`, `optimisation.py`, `statistical_tests.py`, `final_evaluation_kfold.py`, `ui/` |
 | `results/` | `optimisation_kfold/` (lot K-Fold), `statistical_tests/`, `test_final_kfold/`, `benchmark_final/` et `test_final/` (premier benchmark chronologique) |
@@ -153,7 +153,7 @@ python -m src.learning_curves --output results/local_runs/size_2024
 
 Le PDF livré a été produit avec Pandoc et WeasyPrint. Pour contrôler le PDF existant, installer Poppler (commande `pdftotext`) et lancer `python -m src.build_report --verify` depuis la racine. Pour utiliser ce moteur, installer `weasyprint==70.0` avec ses dépendances système et définir la variable d’environnement `PANDOC_PDF_ENGINE` à `weasyprint` avant de lancer `python -m src.build_report`. Le moteur par défaut reste XeLaTeX.
 
-Le brut versionné sous `Dataset/` est la source commune. Il remplit le rôle du répertoire `data/raw/` dans le plan du professeur. Garder une seule copie évite deux versions concurrentes. Le notebook 01 exécute le nettoyage et écrit les exports historiques. Pour l’exécuter sans écraser ses propres exports, utiliser un clone de travail. Le notebook 02 documente fuites, valeurs manquantes, extrêmes, normalisation, encodage et plis K-Fold. Le notebook 03_model_training_evaluation analyse le lot K-Fold, les erreurs et le test 2025. Le notebook 03_zeror_naive_bayes reproduit l’expérience historique distincte.
+Le brut unique est `data/raw/dataset.csv`. Le notebook 01 exécute le nettoyage et écrit les exports historiques. Pour l’exécuter sans écraser ses propres exports, utiliser un clone de travail. Le notebook 02 documente fuites, valeurs manquantes, extrêmes, normalisation, encodage et plis K-Fold. Le notebook 03_model_training_evaluation analyse le lot K-Fold, les erreurs et le test 2025. Le notebook 03_zeror_naive_bayes reproduit l’expérience historique distincte.
 
 ### Organisation des lots historiques
 

@@ -11,7 +11,7 @@ FORBIDDEN = {'label', 'split', 'sample_kind', 'n_detections', 'max_frp',
 
 
 def load_development(data=None, protocol=None):
-    data = Path(data or ROOT / 'Dataset/dataset.csv')
+    data = Path(data or ROOT / 'data/raw/dataset.csv')
     protocol = Path(protocol or ROOT / 'results/protocole_propose.json')
     config = json.loads(protocol.read_text())
     features = config['features']

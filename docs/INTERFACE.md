@@ -24,7 +24,7 @@ Ouvrir l’URL locale affichée dans le terminal. Depuis un environnement Python
 
 Les cartes agrègent les coordonnées observées par cellule. Le rayon représente le nombre de cellules-jours, la couleur la part des observations avec détection. Les contours de contexte proviennent du jeu de données public Natural Earth [Admin 0, 1:110m](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_admin_0_countries.geojson). Ils sont fournis localement et leur résolution limite la précision du littoral.
 
-Conserver le CSV brut dans Dataset/, le protocole dans config/ et les lots versionnés dans results/. Le studio charge huit pipelines. Les six obligatoires viennent de benchmark_final, les deux supplémentaires du benchmark historique. L’arbre a été réentraîné avec scikit-learn 1.8.0. Le tableau comparatif porte sur 2024 à seuil 0,50. Le studio applique le seuil final 0,20 au SVM. Le rapport présente l’évaluation sur 2025.
+Conserver le CSV brut dans data/raw/, le protocole dans config/ et les lots versionnés dans results/. Le studio charge huit pipelines. Les six obligatoires viennent de benchmark_final, les deux supplémentaires du benchmark historique. L’arbre a été réentraîné avec scikit-learn 1.8.0. Le tableau comparatif porte sur 2024 à seuil 0,50. Le studio applique le seuil final 0,20 au SVM. Le rapport présente l’évaluation sur 2025.
 
 ## Organisation
 

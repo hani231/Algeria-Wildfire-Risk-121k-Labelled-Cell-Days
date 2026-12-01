@@ -16,10 +16,10 @@ def load_data(path, modified):
     return clean_data(data)[0]
 
 st.set_page_config(page_title='Exploration des incendies', layout='wide')
-candidates = [ROOT / 'data/processed/dataset_clean.csv', ROOT / 'data/raw/dataset.csv', ROOT / 'Dataset/dataset.csv']
+candidates = [ROOT / 'data/processed/dataset_clean.csv', ROOT / 'data/raw/dataset.csv']
 path = next((p for p in candidates if p.exists()), None)
 if path is None:
-    st.error('Copier dataset.csv dans data/raw/ ou Dataset/, ou exécuter le notebook 01.')
+    st.error('Copier dataset.csv dans data/raw/, ou exécuter le notebook 01.')
     st.stop()
 try:
     data = load_data(str(path), path.stat().st_mtime_ns)

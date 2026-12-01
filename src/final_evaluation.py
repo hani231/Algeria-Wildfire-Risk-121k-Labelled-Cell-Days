@@ -23,7 +23,7 @@ def evaluate(output):
     decision = json.loads(committed)
     cfg = validate_protocol(json.loads(CONFIG.read_text()))
     artifact = LOT/(decision['model']+'.joblib')
-    data = ROOT/'Dataset/dataset.csv'
+    data = ROOT/'data/raw/dataset.csv'
     if (decision['refit'] or digest(artifact) != decision['sha256']
             or digest(CONFIG) != decision['config_sha256'] or digest(data) != decision['raw_sha256']):
         raise ValueError('Le gel du modèle, du dataset ou du protocole a changé.')
