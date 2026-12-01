@@ -46,3 +46,26 @@ def test_kfold_pipelines_predict_in_studio():
         example = training()[list(model.feature_names_in_)].dropna().iloc[:1]
         expected = int(model.predict_proba(example)[0, 1] >= threshold)
         assert app.metric[0].value.startswith(str(expected))
+
+
+@needs_lot
+def test_studio_defaults_to_frozen_kfold_decision():
+    import json
+    from src.optimisation import LOT
+    frozen = json.loads((LOT / 'decision.json').read_text())['model'] + ' · K-Fold'
+    app = AppTest.from_file(str(ROOT / 'src/app.py'), default_timeout=60).run()
+    app.radio(key='page').set_value('Prédiction').run()
+    assert app.selectbox(key='studio_model').value == frozen
+    app.button[0].click().run()
+    assert not app.exception and not app.error and app.metric
+
+
+@needs_lot
+def test_arena_shows_interpretation():
+    if not (ROOT / 'results/interpretation/summary.json').is_file():
+        pytest.skip('interprétation non publiée')
+    app = AppTest.from_file(str(ROOT / 'src/app.py'), default_timeout=90).run()
+    app.radio(key='page').set_value('Modèles').run()
+    app.radio(key='arena_cohort').set_value('Optimisation K-Fold (K = 5)').run()
+    assert not app.exception and not app.error
+    assert any('SI fwi' in block.value for block in app.code)

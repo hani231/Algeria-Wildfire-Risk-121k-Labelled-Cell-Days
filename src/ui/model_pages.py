@@ -7,6 +7,7 @@ from src.explainability.alert_levels import alert_badge
 from src.ui.curves import curves
 from src.ui.services import (BENCH, BATCHES, decision, ROOT, ARTIFACTS, comparison, input_summary, pipeline,
                              classify, _load_pipeline)
+from src.optimisation import LOT
 from src.ui.optimisation_page import kfold_pipelines, optimisation
 from src.ui.units import measure_label
 
@@ -156,13 +157,27 @@ def published_result():
                  hide_index=True, width='stretch')
 
 
+def frozen_kfold_name(tuned):
+    """Nom affiché du pipeline retenu dans ``results/optimisation_kfold/decision.json``."""
+    path = LOT / 'decision.json'
+    if not tuned or not path.is_file():
+        return None
+    name = f"{json.loads(path.read_text(encoding='utf-8'))['model']} · K-Fold"
+    return name if name in tuned else None
+
+
 def prediction():
     tuned = kfold_pipelines() if ARTIFACTS else {}
     names = [name for name, path in ARTIFACTS.items() if path.is_file()] + list(tuned)
     if not names:
         st.warning('Aucun pipeline compatible disponible.')
         return
-    name = st.selectbox('Pipeline', names, key='studio_model')
+    frozen = frozen_kfold_name(tuned)
+    if frozen:  # la décision gelée du lot K-Fold est proposée en premier
+        names.remove(frozen)
+        names.insert(0, frozen)
+    name = st.selectbox('Pipeline', names, key='studio_model',
+                        format_func=lambda n: f'{n} (décision gelée, recommandé)' if n == frozen else n)
     if name in tuned:
         path, threshold = tuned[name]
         model = _load_pipeline(path, path.stat().st_mtime_ns)

@@ -12,6 +12,7 @@ from src.siad03_extensions.data import ROOT
 LOT = ROOT / 'results/optimisation_kfold'
 TEST = ROOT / 'results/test_final_kfold'
 STATS = ROOT / 'results/statistical_tests'
+INTERP = ROOT / 'results/interpretation'
 MANDATORY = ('Zero-R', 'GaussianNB', 'DecisionTree', 'Random Forest', 'K-NN', 'SVM')
 LABELS = {'accuracy': 'Accuracy', 'precision': 'Précision', 'recall': 'Rappel', 'f1': 'F1 classe 1',
           'f1_macro': 'F1 macro', 'f1_weighted': 'F1 pondéré', 'balanced_accuracy': 'Accuracy équilibrée',
@@ -132,6 +133,7 @@ def optimisation():
         tooltip=['model', 'threshold', 'f1', 'precision', 'recall']).properties(height=280, title='F1 selon le seuil')
     st.altair_chart(chart, width='stretch')
     model_tests()
+    interpretation()
     test_result()
 
 
@@ -152,6 +154,30 @@ def model_tests():
                  hide_index=True, width='stretch')
     st.caption('McNemar compare les désaccords des deux modèles sur les mêmes cellules-jours 2024. '
                'La dépendance spatio-temporelle rend ces p-values optimistes.')
+
+
+def interpretation():
+    if not (INTERP / 'summary.json').is_file():
+        return
+    st.markdown('#### Quelles variables comptent ? (importance par permutation, 2024)')
+    summary = json.loads((INTERP / 'summary.json').read_text(encoding='utf-8'))
+    files = sorted(INTERP.glob('permutation_*.csv'))
+    cols = st.columns(len(files))
+    for col, path in zip(cols, files):
+        name = path.stem.removeprefix('permutation_').replace('_', ' ')
+        table = pd.read_csv(path).head(10)
+        col.altair_chart(alt.Chart(table).mark_bar(color='#F58E51').encode(
+            x=alt.X('ap_drop_mean', title='Baisse moyenne de l’AP'), y=alt.Y('variable', sort='-x', title=None),
+            tooltip=['variable', alt.Tooltip('ap_drop_mean', format='.4f'), alt.Tooltip('ap_drop_std', format='.4f')]
+        ).properties(height=260, title=name), width='stretch')
+    st.caption('Baisse d’Average Precision quand on mélange une variable (5 répétitions). Les variables '
+               'corrélées se partagent l’information : en mélanger une seule sous-estime le groupe.')
+    tree = summary['tree']
+    st.markdown(f"**Règles lisibles** · arbre de profondeur {tree['max_depth']}, {tree['leaves']} feuilles, "
+                f"AP 2024 = {tree['ap_2024']:.3f} (ROC-AUC {tree['roc_auc_2024']:.3f})")
+    st.code((INTERP / 'arbre_profondeur3.txt').read_text(encoding='utf-8'), language=None)
+    st.caption('Part de détections mesurée sur le train dans chaque feuille. L’arbre sert à expliquer, '
+               'pas à décider : son AP est inférieure à celle des modèles complets.')
 
 
 def test_result():
