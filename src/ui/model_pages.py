@@ -5,7 +5,9 @@ import streamlit as st
 from src.ui.batch import batch_panel
 from src.explainability.alert_levels import alert_badge
 from src.ui.curves import curves
-from src.ui.services import BENCH, BATCHES, decision, ROOT, ARTIFACTS, comparison, input_summary, pipeline, classify
+from src.ui.services import (BENCH, BATCHES, decision, ROOT, ARTIFACTS, comparison, input_summary, pipeline,
+                             classify, _load_pipeline)
+from src.ui.optimisation_page import kfold_pipelines, optimisation
 from src.ui.units import measure_label
 
 DESCRIPTIONS = {
@@ -21,8 +23,12 @@ DESCRIPTIONS = {
 
 
 def models():
-    view = st.radio('Évaluation à consulter', ['Comparaison 2024', 'Alertes du SVM en 2024', 'Test final 2025'],
+    view = st.radio('Évaluation à consulter', ['Comparaison 2024', 'Optimisation K-Fold (K = 5)',
+                                               'Alertes du SVM en 2024', 'Test final 2025'],
                     horizontal=True, key='arena_cohort')
+    if view == 'Optimisation K-Fold (K = 5)':
+        optimisation()
+        return
     if view == 'Alertes du SVM en 2024':
         validation_alerts()
         return
@@ -151,16 +157,23 @@ def published_result():
 
 
 def prediction():
-    names = [name for name, path in ARTIFACTS.items() if path.is_file()]
+    tuned = kfold_pipelines() if ARTIFACTS else {}
+    names = [name for name, path in ARTIFACTS.items() if path.is_file()] + list(tuned)
     if not names:
         st.warning('Aucun pipeline compatible disponible.')
         return
     name = st.selectbox('Pipeline', names, key='studio_model')
-    final = decision()
-    threshold = final['threshold'] if final['model'] == name else .5
-    st.caption(f"Seuil de classification : {threshold:.2f}. "
-               "Le comparatif des modèles sur 2024 utilise 0,50 pour tous.")
-    model = pipeline(name)
+    if name in tuned:
+        path, threshold = tuned[name]
+        model = _load_pipeline(path, path.stat().st_mtime_ns)
+        st.caption(f"Seuil de classification : {threshold:.2f}, fixé sur la validation 2024 "
+                   "(F1 maximal) pour ce pipeline optimisé par K-Fold.")
+    else:
+        final = decision()
+        threshold = final['threshold'] if final['model'] == name else .5
+        st.caption(f"Seuil de classification : {threshold:.2f}. "
+                   "Le comparatif des modèles sur 2024 utilise 0,50 pour tous.")
+        model = pipeline(name)
     features = list(model.feature_names_in_)
     summary = input_summary(tuple(features))
     mode = st.radio('Mode de saisie', ['Observation individuelle', 'Fichier CSV'], horizontal=True,
