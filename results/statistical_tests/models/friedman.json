@@ -1,0 +1,14 @@
+{
+  "statistic": 23.171428571428578,
+  "p_value": 0.00031301970510943795,
+  "k_models": 6,
+  "n_folds": 5,
+  "mean_rank": {
+    "Random Forest": 1.4,
+    "K-NN": 2.0,
+    "SVM": 2.6,
+    "DecisionTree": 4.0,
+    "GaussianNB": 5.0,
+    "Zero-R": 6.0
+  }
+}
