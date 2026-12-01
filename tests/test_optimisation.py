@@ -155,3 +155,26 @@ def test_serialized_pipeline_reproduces_validation_scores(name):
     preds = pd.read_csv(LOT / 'predictions_validation.csv')
     score = positive_scores(joblib.load(LOT / f'{name}.joblib'), val[features])
     np.testing.assert_allclose(preds[name], score, rtol=1e-12, atol=1e-12)
+
+
+TEST = LOT.parent / 'test_final_kfold'
+
+
+@pytest.mark.skipif(not (TEST / 'result.json').is_file(), reason='test 2025 non ouvert')
+def test_final_2025_matches_frozen_decision_and_predictions():
+    import subprocess
+    from src.siad03_extensions.data import ROOT
+    decision = json.loads((LOT / 'decision.json').read_text())
+    result = json.loads((TEST / 'result.json').read_text())
+    preds = pd.read_csv(TEST / 'predictions.csv')
+    assert preds.year.eq(2025).all() and len(preds) == 8467
+    assert (result['model'], result['threshold']) == (decision['model'], decision['threshold'])
+    for key, value in metrics(preds.label, preds[decision['model']], decision['threshold']).items():
+        assert result[key] == pytest.approx(value)
+    # Le gel est antérieur au premier commit contenant le résultat 2025.
+    first = subprocess.run(['git', '-C', str(ROOT), 'log', '--diff-filter=A', '--format=%H', '--',
+                            'results/test_final_kfold/result.json'], capture_output=True, text=True).stdout.split()
+    if first:
+        ancestor = subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor',
+                                   result['freeze_commit'], first[-1]])
+        assert ancestor.returncode == 0 and result['freeze_commit'] != first[-1]
