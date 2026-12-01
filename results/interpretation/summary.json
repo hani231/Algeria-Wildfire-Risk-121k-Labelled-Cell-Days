@@ -1,0 +1,13 @@
+{
+  "decision_model": "SVM",
+  "repeats": 5,
+  "scoring": "average_precision",
+  "cohort": "validation 2024",
+  "tree": {
+    "max_depth": 3,
+    "min_samples_leaf": 500,
+    "leaves": 8,
+    "ap_2024": 0.09287690885812476,
+    "roc_auc_2024": 0.5917030148684468
+  }
+}
