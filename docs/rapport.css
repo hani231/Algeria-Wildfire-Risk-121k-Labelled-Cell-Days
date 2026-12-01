@@ -12,3 +12,21 @@ figure {break-inside:avoid;margin:3mm 0;text-align:center}
 img {max-height:72mm;max-width:100%;object-fit:contain}
 figcaption {color:#355752;font-size:8.5pt}
 a {color:#235951} code {font-size:8.2pt;overflow-wrap:anywhere}
+/* Page de garde, sommaire et chapitres numérotés */
+header#title-block-header {break-after:page;border:none;height:240mm;display:flex;flex-direction:column;justify-content:center;text-align:center}
+header#title-block-header h1.title {font-size:34pt;margin:0 0 6mm;color:#174e48}
+header#title-block-header .subtitle {font-size:14pt;color:#355752;margin:0 0 30mm}
+header#title-block-header .author {font-size:11pt;border-top:1.5pt solid #28776b;padding-top:5mm}
+header#title-block-header .date {font-size:10pt;color:#526866}
+@page:first {@bottom-right {content:none}}
+nav#TOC {break-after:page}
+nav#TOC h2 {font-size:16pt;color:#174e48}
+nav#TOC ul {list-style:none;padding-left:0;margin:0}
+nav#TOC ul ul {padding-left:7mm;font-size:9pt}
+nav#TOC > ul > li {margin-top:2mm;font-weight:bold}
+nav#TOC ul ul li {font-weight:normal}
+nav#TOC a {color:#20343a;text-decoration:none}
+nav#TOC a::after {content:leader('.') target-counter(attr(href), page);float:none}
+h1 .header-section-number::after, h2 .header-section-number::after {content:" "}
+h1 {font-size:18pt;border-bottom:1pt solid #b0c6bf;padding-bottom:1mm}
+h2 {font-size:12.5pt;color:#28776b;margin:4mm 0 1.5mm}

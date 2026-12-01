@@ -40,4 +40,4 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('sample', type=Path)
     args = parser.parse_args()
-    print(json.dumps(verify(ROOT/'Dataset/dataset.csv', args.sample), indent=2))
+    print(json.dumps(verify(ROOT/'data/raw/dataset.csv', args.sample), indent=2))

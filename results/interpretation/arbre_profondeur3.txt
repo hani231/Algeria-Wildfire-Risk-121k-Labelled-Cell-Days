@@ -1,0 +1,8 @@
+SI fwi <= 30.7 ET fwi <= 13.5 ET vpd_max <= 1.3 ALORS part de détections = 2.3% (n = 6,995)
+SI fwi <= 30.7 ET fwi <= 13.5 ET vpd_max > 1.3 ALORS part de détections = 7.5% (n = 4,811)
+SI fwi <= 30.7 ET fwi > 13.5 ET doy <= 205.5 ALORS part de détections = 5.7% (n = 6,171)
+SI fwi <= 30.7 ET fwi > 13.5 ET doy > 205.5 ALORS part de détections = 19.2% (n = 11,748)
+SI fwi > 30.7 ET dc <= 535.0 ET ndvi <= 0.4 ALORS part de détections = 21.0% (n = 6,581)
+SI fwi > 30.7 ET dc <= 535.0 ET ndvi > 0.4 ALORS part de détections = 11.8% (n = 8,842)
+SI fwi > 30.7 ET dc > 535.0 ET ndvi <= 0.3 ALORS part de détections = 32.0% (n = 33,428)
+SI fwi > 30.7 ET dc > 535.0 ET ndvi > 0.3 ALORS part de détections = 46.8% (n = 26,403)

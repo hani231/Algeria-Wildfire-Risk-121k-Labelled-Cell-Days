@@ -10,7 +10,7 @@ Mini-projet de fouille de données (parcours A : classification supervisée). Si
 
 **Objectifs scientifiques.** (1) Nettoyer et explorer un jeu de données réel sans fuite d’information ; (2) tester statistiquement les associations entre variables et détections ; (3) implémenter, optimiser par validation croisée K-Fold (K = 5) et comparer Zero-R, K-NN, arbre de décision, Random Forest, Naïve Bayes et SVM ; (4) évaluer la règle retenue une seule fois sur une saison tenue à l’écart. **Objectif applicatif.** Une application qui explore les données, compare les modèles et classe une cellule-jour saisie à la main ou par fichier CSV, avec une probabilité.
 
-**Données.** [Algeria Wildfire Risk – 121k labelled cell-days](https://www.kaggle.com/datasets/abdelmaleknedjar/algeria-wildfire-risk-121k-labelled-cell-days) (CC BY 4.0 ; météo Open-Meteo/ERA5-Land, détections NASA FIRMS VIIRS, NDVI MODIS). Le brut versionné `Dataset/dataset.csv` (18 Mo) compte **121 869 lignes, 37 attributs et 1 423 cellules**, de juin à octobre 2012–2025 ; il dépasse donc les minimums de 10 000 lignes et 10 attributs. La cible `label` vaut 1 si une détection répond aux critères du producteur ; les négatifs sont échantillonnés par le producteur, ce qui limite l’interprétation à une classification rétrospective. [Dictionnaire](docs/dictionnaire_colonnes.md) · [Sources et attributions](docs/SOURCES.md)
+**Données.** [Algeria Wildfire Risk – 121k labelled cell-days](https://www.kaggle.com/datasets/abdelmaleknedjar/algeria-wildfire-risk-121k-labelled-cell-days) (CC BY 4.0 ; météo Open-Meteo/ERA5-Land, détections NASA FIRMS VIIRS, NDVI MODIS). Le brut versionné `data/raw/dataset.csv` (18 Mo) compte **121 869 lignes, 37 attributs et 1 423 cellules**, de juin à octobre 2012–2025 ; il dépasse donc les minimums de 10 000 lignes et 10 attributs. La cible `label` vaut 1 si une détection répond aux critères du producteur ; les négatifs sont échantillonnés par le producteur, ce qui limite l’interprétation à une classification rétrospective. [Dictionnaire](docs/dictionnaire_colonnes.md) · [Sources et attributions](docs/SOURCES.md)
 
 **Protocole (non négociable).**
 
@@ -39,7 +39,7 @@ python -m streamlit run src/app.py # ouvrir l’adresse locale affichée
 
 Sous Windows, définir `$env:PYTHONUTF8 = "1"` avant les commandes. Versions testées : scikit-learn 1.8.0, Streamlit 1.51.0, SHAP 0.54.1 (`requirements.txt`). Pas de déploiement en ligne.
 
-**Parcours conseillé dans l’application.** *Data Explorer* (statistiques descriptives, valeurs manquantes, histogrammes/KDE, fréquences catégorielles, corrélations, filtres interactifs) → *Scientific Insights → Tests statistiques* → *Model Arena → Optimisation K-Fold (K = 5)* (avant/après, tableau multicritère, ROC, précision-rappel, matrice de confusion à seuil réglable) → *Prediction Studio* (formulaire de 24 mesures ou CSV, classe et probabilité ; pipelines « · K-Fold » à leur seuil 2024) → *Explainability* (SHAP).
+**Parcours conseillé dans l’application.** *Data Explorer* (statistiques descriptives, valeurs manquantes, histogrammes/KDE, fréquences catégorielles, corrélations, filtres interactifs) → *Scientific Insights → Tests statistiques* → *Model Arena → Optimisation K-Fold (K = 5)* (avant/après, tableau multicritère, ROC, précision-rappel, matrice de confusion à seuil réglable, importance par permutation et règles d’arbre) → *Prediction Studio* (formulaire de 24 mesures ou CSV, classe et probabilité ; le SVM gelé « SVM · K-Fold » est proposé par défaut ; les autres pipelines « · K-Fold » gardent leur seuil 2024) → *Explainability* (SHAP).
 
 ![Command Center de Wildfire Atlas](docs/interface-bureau.png)
 
@@ -58,7 +58,7 @@ python -m src.build_report --verify                                         # co
 
 | Dossier | Contenu |
 |---|---|
-| `Dataset/`, `data/` | Brut unique (`Dataset/dataset.csv`, rôle de `data/raw/`) et exports nettoyés historiques (`data/processed/`) |
+| `data/` | Brut unique `data/raw/dataset.csv` et exports nettoyés (`data/processed/`) |
 | `notebooks/` | 01 EDA et nettoyage · 02 prétraitement, fuites, normalisation, encodage · 03 entraînement, optimisation et évaluation · lots complémentaires |
 | `src/` | `app.py` (entrée Streamlit), `preprocessing.py`, `models.py`, `optimisation.py`, `statistical_tests.py`, `final_evaluation_kfold.py`, `ui/` |
 | `results/` | `optimisation_kfold/` (lot K-Fold), `statistical_tests/`, `test_final_kfold/`, `benchmark_final/` et `test_final/` (premier benchmark chronologique) |
@@ -74,6 +74,23 @@ Conformément à la règle d’anonymat, seuls les codes étudiants figurent ici
 | SIAD03 | Audit et nettoyage, EDA, tests statistiques, Zero-R et Naïve Bayes, application Streamlit, intégration du benchmark ; optimisation K-Fold des six modèles, notebooks 02–03, rapport et README (branche `feature/major-project-improvements`, avec assistance de développement). |
 | IASD17 | Arbre de décision historique (d8d06a9) ; tranches de score, studio par lot et page SHAP globale et individuelle (4bea315 à 56c9285). [Contribution](docs/CONTRIBUTION_IASD17.md) |
 | Responsable du dépôt collectif (code à confirmer) | Dépôt, cadrage initial et lot K-NN/ACP (39531eb : deux notebooks, résumé, quatre objets scikit-learn 1.9.0). |
+
+**Matrice des contributions** (● responsable principal, ○ contribution ; établie à partir des fichiers modifiés dans l’historique Git).
+
+| Tâche | SIAD03 | IASD17 | Responsable du dépôt |
+|---|:---:|:---:|:---:|
+| Dépôt, cadrage, import des données | ○ | | ● |
+| Audit, nettoyage et EDA | ● | | ○ |
+| Tests statistiques | ● | | |
+| Zero-R et Naïve Bayes | ● | | |
+| Arbre de décision | ○ | ● | |
+| K-NN et ACP (lot secondaire) | ○ | | ● |
+| Optimisation K-Fold des six modèles, gel et test 2025 | ● | | |
+| Interprétation (permutation, règles d’arbre) | ● | | |
+| Explicabilité SHAP, tranches de score, prédiction par lot | ○ | ● | |
+| Application Streamlit | ● | ○ | ○ |
+| Tests pytest et intégration continue | ● | ○ | |
+| Rapport, notebooks et README | ● | ○ | ○ |
 
 Le plan de démarrage est conservé dans une [version anonymisée](docs/Plan_initial_equipe.pdf).
 
@@ -114,6 +131,12 @@ Corrections de Benjamini–Hochberg ou Holm par famille. Les cellules-jours vois
 
 ![Courbes ROC et précision-rappel 2024 des six modèles optimisés](figures/optimisation/roc_pr_2024.png)
 
+### Interprétation du modèle gelé (validation 2024)
+
+L’importance par permutation (baisse d’AP 2024, 5 répétitions) place pour le SVM la température moyenne en tête (0,024), devant le vent moyen, le DC, le VPD maximal et le jour de l’année (≈ 0,011–0,013). Un arbre de profondeur 3 donne des règles lisibles : la part de détections du train passe de 2,3 % (FWI ≤ 13,5 et VPD ≤ 1,3 kPa) à 46,8 % (FWI > 30,7, DC > 535, NDVI > 0,3) ; son AP 2024 (0,093) reste inférieure à celle du SVM (0,112). Détails : [`results/interpretation/`](results/interpretation/), `python -m src.interpretation --output …`.
+
+![Importance par permutation, SVM et forêt optimisée](figures/optimisation/importance_permutation.png)
+
 ### Premier benchmark chronologique (conservé)
 
 Le premier lot (`results/benchmark_final/`) utilisait cinq validations annuelles 2019–2023 apprenant sur les années antérieures et 2 à 6 réglages par modèle.
@@ -141,7 +164,7 @@ python -m src.feature_comparison --output results/local_runs/benchmark/ablation_
 python -m src.development_profiles --output results/local_runs/profils
 ```
 
-Pour examiner le test final, lire le [résultat déjà publié](results/test_final/result.json). Les tests automatiques vérifient sa cohérence avec les prédictions archivées. Pour reconstruire le PDF dans une copie de travail, lancer `python -m src.build_report`. La génération du PDF utilise Pandoc et XeLaTeX installés sur le système. Le gabarit Markdown accepte des tableaux injectés depuis les CSV et la figure ROC/PR est régénérée à partir des scores. Les versions du lot et les temps sont inclus dans le manifeste et les CSV. L’installation locale de l’app se limite aux dépendances Python.
+Pour examiner le test final, lire le [résultat déjà publié](results/test_final/result.json). Les tests automatiques vérifient sa cohérence avec les prédictions archivées. Pour reconstruire le PDF dans une copie de travail, lancer `PANDOC_PDF_ENGINE=weasyprint python -m src.build_report` (page de garde, sommaire et chapitres numérotés), puis `python -m src.build_report --verify` pour comparer les 21 tableaux au PDF. Sans cette variable, Pandoc utilise XeLaTeX. Le gabarit Markdown accepte des tableaux injectés depuis les CSV et la figure ROC/PR est régénérée à partir des scores. Les versions du lot et les temps sont inclus dans le manifeste et les CSV. L’installation locale de l’app se limite aux dépendances Python.
 
 ### Expériences complémentaires et vérification
 
@@ -153,7 +176,7 @@ python -m src.learning_curves --output results/local_runs/size_2024
 
 Le PDF livré a été produit avec Pandoc et WeasyPrint. Pour contrôler le PDF existant, installer Poppler (commande `pdftotext`) et lancer `python -m src.build_report --verify` depuis la racine. Pour utiliser ce moteur, installer `weasyprint==70.0` avec ses dépendances système et définir la variable d’environnement `PANDOC_PDF_ENGINE` à `weasyprint` avant de lancer `python -m src.build_report`. Le moteur par défaut reste XeLaTeX.
 
-Le brut versionné sous `Dataset/` est la source commune. Il remplit le rôle du répertoire `data/raw/` dans le plan du professeur. Garder une seule copie évite deux versions concurrentes. Le notebook 01 exécute le nettoyage et écrit les exports historiques. Pour l’exécuter sans écraser ses propres exports, utiliser un clone de travail. Le notebook 02 documente fuites, valeurs manquantes, extrêmes, normalisation, encodage et plis K-Fold. Le notebook 03_model_training_evaluation analyse le lot K-Fold, les erreurs et le test 2025. Le notebook 03_zeror_naive_bayes reproduit l’expérience historique distincte.
+Le brut unique est `data/raw/dataset.csv`. Le notebook 01 exécute le nettoyage et écrit les exports historiques. Pour l’exécuter sans écraser ses propres exports, utiliser un clone de travail. Le notebook 02 documente fuites, valeurs manquantes, extrêmes, normalisation, encodage et plis K-Fold. Le notebook 03_model_training_evaluation analyse le lot K-Fold, les erreurs et le test 2025. Le notebook 03_zeror_naive_bayes reproduit l’expérience historique distincte.
 
 ### Organisation des lots historiques
 

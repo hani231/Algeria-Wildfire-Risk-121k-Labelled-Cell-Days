@@ -58,6 +58,7 @@ def test_incompatible_artifact_is_reported(tmp_path, monkeypatch):
     monkeypatch.setitem(services.ARTIFACTS, 'GaussianNB', path)
     view = app()
     view.radio(key='page').set_value('Prédiction').run()
+    view.selectbox(key='studio_model').set_value('GaussianNB').run()
     assert 'schéma' in view.error[0].value and not view.exception
 
 

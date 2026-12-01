@@ -169,7 +169,8 @@ def build():
         if engine == 'weasyprint':
             source = source.replace(r'\newpage', '<div style="break-after:page"></div>')
             html = subprocess.run(['pandoc','--from=markdown','--to=html5','--standalone',
-                                   '--mathml', '--css', 'docs/rapport.css'], input=source, text=True, capture_output=True, check=True)
+                                   '--mathml', '--toc', '--toc-depth=2', '--number-sections',
+                                   '--css', 'docs/rapport.css'], input=source, text=True, capture_output=True, check=True)
             from weasyprint import HTML
             HTML(string=html.stdout, base_url=str(ROOT)+'/').write_pdf(
                 docs/'Rapport_MiniProject.pdf')

@@ -30,7 +30,7 @@ def test_real_folds_and_no_heldout_influence(monkeypatch):
     import pandas as pd
     from src.siad03_extensions import data
     before = load_inputs()
-    raw = pd.read_csv(ROOT / 'Dataset/dataset.csv')
+    raw = pd.read_csv(ROOT / 'data/raw/dataset.csv')
     raw.loc[raw.split.eq('test'), ['temp_max', 'label']] = -999
     monkeypatch.setattr(data.pd, 'read_csv', lambda *a, **k: raw.copy())
     after = load_inputs()

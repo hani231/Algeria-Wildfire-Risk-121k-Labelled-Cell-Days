@@ -39,7 +39,7 @@ def evaluate(output):
     decision, freeze = committed_decision()
     manifest = json.loads((LOT / 'manifest.json').read_text(encoding='utf-8'))
     cfg = validate_protocol(json.loads(CONFIG.read_text(encoding='utf-8')))
-    data = ROOT / 'Dataset/dataset.csv'
+    data = ROOT / 'data/raw/dataset.csv'
     artifact = LOT / f"{decision['model']}.joblib"
     if (decision['refit'] or _digest(artifact) != decision['sha256']
             or _digest(CONFIG) != decision['config_sha256'] or _digest(data) != decision['raw_sha256']):

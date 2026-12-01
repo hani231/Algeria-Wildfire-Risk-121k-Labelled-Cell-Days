@@ -10,7 +10,7 @@ from src.train_decision_tree import build_temporal_splits
 from src.statistical_analysis import analyse_training
 
 def main():
-    raw=pd.read_csv(ROOT/'Dataset/dataset.csv');df,_=clean_data(raw)
+    raw=pd.read_csv(ROOT/'data/raw/dataset.csv');df,_=clean_data(raw)
     assert_frame_equal(df,pd.read_csv(ROOT/'data/processed/dataset_clean.csv',parse_dates=['date']))
     protocol=json.loads((ROOT/'results/protocole_propose.json').read_text())
     train=df[df.split.eq('train')].sort_values(['date','cell_id']).reset_index(drop=True);v=df[df.split.eq('val')]
