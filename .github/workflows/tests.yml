@@ -45,10 +45,14 @@ jobs:
         run: |
           set -o pipefail
           log="$RUNNER_TEMP/atlas-pytest.log"
-          # faulthandler écrit la pile de tous les fils sans avoir besoin du GIL :
-          # un blocage dans du code C (BLAS, joblib) devient lisible avant l'arrêt à 11 minutes.
-          if ! timeout 660 python -u -m pytest tests -vv -x --timeout=90 --timeout-method=thread \
-              -o faulthandler_timeout=120 2>&1 | tee "$log"; then
+          # faulthandler écrit la pile de tous les fils sans avoir besoin du GIL. La sortie va dans
+          # un fichier (pas de tube) : un processus enfant resté ouvert ne peut plus bloquer l'étape.
+          status=0
+          timeout -k 20 540 python -u -m pytest tests -vv -x --timeout=90 --timeout-method=thread \
+              -o faulthandler_timeout=120 > "$log" 2>&1 || status=$?
+          cat "$log"
+          if [[ $status -ne 0 ]]; then
+            [[ $status -eq 124 || $status -eq 137 ]] && echo "::error::pytest interrompu après 540 s"
             last_test=$(awk '/^tests\// {name=$1} END {print name}' "$log")
             echo "::error::Échec de pytest pendant $last_test"
             awk '/^E +/ || /^  File / {print "::warning::" $0}' "$log" | tail -15
