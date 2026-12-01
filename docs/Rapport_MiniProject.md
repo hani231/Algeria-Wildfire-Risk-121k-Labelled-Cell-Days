@@ -2,7 +2,7 @@
 title: "Wildfire Atlas"
 subtitle: "Classification rétrospective des détections en Algérie et dans les cellules voisines"
 author: "Mini-projet collectif de fouille de données"
-date: "26 novembre 2026"
+date: "1er décembre 2026"
 geometry: "a4paper,margin=21mm"
 fontsize: 11pt
 colorlinks: true
@@ -12,7 +12,7 @@ colorlinks: true
 
 Peut-on distinguer les cellules-jours avec détection satellitaire à partir de la météo, de la végétation et de la saison ? La cible vaut 1 lorsqu’une détection répond aux critères du producteur. Les négatifs sont échantillonnés. La proportion de jours positifs dans le tableau dépend de ce plan de collecte.
 
-Notre comparaison porte sur six familles de classifieurs et cinq plis chronologiques. Un seuil choisi sur 2024 est ensuite évalué sur une saison tenue à l’écart. Sur 8 467 cellules-jours de 2025, la règle gelée retrouve 900 détections et produit 4 814 faux positifs. La précision de 15,8 % limite son intérêt comme alerte. La météo de la journée limite également son usage prospectif.
+Notre comparaison porte sur six familles de classifieurs. Une première étude a utilisé cinq plis chronologiques et des grilles réduites ; sa règle gelée retrouve 900 des 1 122 détections de 2025 avec 4 814 faux positifs. Une seconde étude, présentée à partir du chapitre « Optimisation K-Fold », optimise systématiquement les six modèles par GridSearchCV ou RandomizedSearchCV avec K-Fold à cinq plis (1 860 ajustements), les compare avant et après réglage, puis gèle sur 2024 un SVM polynomial au seuil 0,20. Ouvert une seule fois après ce gel, le test 2025 donne une précision de 17,3 %, un rappel de 69,2 %, un F1 de 0,277, une ROC-AUC de 0,632 et une Average Precision de 0,187, avec 3 708 faux positifs. Le gain sur la première règle est réel mais modeste. Quatre familles de tests statistiques (Shapiro–Wilk, Mann–Whitney, khi-deux, Spearman) et deux comparaisons de modèles (Friedman, McNemar) complètent l’analyse. La météo de la journée limite l’usage prospectif.
 
 # Données et unités
 
@@ -58,6 +58,56 @@ Dans les deux analyses, les douze années vont dans le sens d’une température
 ![Distribution des variables observées selon la classe sur le train. La superposition des distributions limite la séparation par une mesure isolée.](figures/distributions_train.png){width=84%}
 
 ![Corrélations entre variables numériques du train. Des mesures météo liées peuvent transmettre une information similaire au modèle.](figures/correlations_train.png){width=68%}
+
+\newpage
+
+# Tests statistiques complémentaires
+
+Ces tests portent uniquement sur le train 2012–2023 (*src/statistical_tests.py*, résultats dans *results/statistical_tests/data/*). Le seuil est α = 0,05 et les familles de tests sont corrigées par Benjamini–Hochberg. Avec plus de 100 000 lignes, presque tout écart devient « significatif » : la taille d’effet est la grandeur interprétée.
+
+**Normalité (Shapiro–Wilk).** Un test t ou une ANOVA supposent des distributions normales dans chaque groupe. Sur des échantillons de 500 observations par classe, 40 des 48 combinaisons variable × classe rejettent la normalité après correction ; pluie, DMC, ISI et BUI sont très asymétriques. Ce résultat justifie des tests de rang et, pour Naïve Bayes gaussien, la transformation de Yeo-Johnson testée dans la recherche d’hyperparamètres.
+
+**Mann–Whitney U.** Pour chaque prédicteur, on compare deux groupes indépendants (cellules-jours avec et sans détection) sans hypothèse de normalité. H0 : une observation tirée de chaque groupe a autant de chances d’être la plus grande. La corrélation bisériale de rang r = 2U/(n₁n₀) − 1 mesure l’effet (|r| < 0,11 négligeable, < 0,28 faible, < 0,43 moyen).
+
+{{MANN_WHITNEY}}
+
+Les effets les plus nets concernent le déficit de pression de vapeur, FFMC, FWI, l’humidité et la température (|r| ≈ 0,32 à 0,36) ; le vent et le NDVI ont des effets négligeables malgré des p-values minuscules. Ces résultats rejoignent l’analyse appariée par cellule et année.
+
+**Khi-deux d’indépendance.** Le mois et le quartile de FWI sont qualitatifs ; on teste leur indépendance avec la classe. Tous les effectifs attendus dépassent 5 (condition d’application). Le V de Cramér mesure l’intensité.
+
+{{KHI2}}
+
+La part de détections passe de 11,5 % en juin à 46,0 % en août, et de 9,5 % dans le premier quartile de FWI à 40,9 % dans le dernier. Ces taux décrivent l’échantillon apparié du producteur, pas un risque absolu.
+
+**Corrélations de Spearman.** La corrélation de rang capte les relations monotones non linéaires et résiste aux extrêmes. Dix paires dépassent |ρ| = 0,9 :
+
+{{SPEARMAN}}
+
+Cette redondance (DMC/BUI, ISI/FWI, températures entre elles) contredit l’indépendance conditionnelle de Naïve Bayes et explique en partie sa calibration médiocre. Elle n’empêche pas les arbres ni le SVM d’exploiter les variables.
+
+**Limite commune.** Des cellules voisines observées le même jour partagent la même météo : les observations ne sont pas indépendantes et les p-values sont optimistes. L’analyse appariée précédente, qui agrège par année, répond en partie à cette limite.
+
+\newpage
+
+# Fondements théoriques des six classifieurs
+
+Cette section rappelle, pour chaque algorithme du cours, la règle de décision et le rôle des hyperparamètres explorés au chapitre suivant.
+
+**Zero-R.** La règle prédit la classe majoritaire du train, ŷ = argmax<sub>c</sub> P(c). Ses probabilités valent les fréquences a priori : sa ROC-AUC vaut 0,5 et son Average Precision la prévalence. Tout modèle utile doit le dépasser sur les métriques de la classe 1, pas sur l’accuracy.
+
+**K plus proches voisins.** Une observation reçoit la classe majoritaire (ou pondérée par 1/d) de ses K voisins selon la distance de Minkowski d<sub>p</sub>(x, z) = (Σ<sub>j</sub> |x<sub>j</sub> − z<sub>j</sub>|<sup>p</sup>)<sup>1/p</sup>, Manhattan pour p = 1, euclidienne pour p = 2. La distance additionne des écarts d’unités différentes : sans mise à l’échelle, DMC (centaines) masquerait l’humidité (dizaines). Nous comparons donc Z-score (x − μ)/σ, Min-Max (x − min)/(max − min) et une échelle robuste (x − médiane)/IQR. Un petit K a une variance élevée (frontière irrégulière) ; un grand K lisse la décision et augmente le biais.
+
+**Arbre de décision.** Chaque nœud choisit la coupure qui maximise la réduction d’impureté. Avec p<sub>k</sub> la part de la classe k dans un nœud, l’entropie vaut H = −Σ<sub>k</sub> p<sub>k</sub> log₂ p<sub>k</sub> et l’indice de Gini G = 1 − Σ<sub>k</sub> p<sub>k</sub>². Le gain d’information d’une coupure est H(parent) − Σ<sub>v</sub> (n<sub>v</sub>/n)·H(v). Un arbre non contraint isole chaque observation (surapprentissage). Le pré-élagage limite la profondeur et l’effectif minimal par feuille ; le post-élagage coût-complexité retient le sous-arbre minimisant R(T) + α·|T|, où |T| est le nombre de feuilles.
+
+**Random Forest.** La forêt moyenne les probabilités de B arbres appris sur des échantillons bootstrap ; à chaque nœud, seule une fraction des variables est candidate (`max_features`). Ces deux sources d’aléa décorrèlent les arbres et réduisent la variance de la moyenne. L’importance d’une variable est la diminution totale d’impureté qu’elle apporte, moyennée sur les arbres.
+
+**Naïve Bayes.** La règle de Bayes donne P(c | x) ∝ P(c)·Π<sub>j</sub> P(x<sub>j</sub> | c) sous l’hypothèse d’indépendance conditionnelle des variables. GaussianNB modélise P(x<sub>j</sub> | c) par une loi normale ; `var_smoothing` ajoute une fraction de la plus grande variance pour stabiliser le calcul. CategoricalNB, appliqué aux variables discrétisées par quantiles, estime P(x<sub>j</sub> = v | c) = (N<sub>c,v</sub> + α)/(N<sub>c</sub> + α·m<sub>j</sub>) : α = 1 correspond au lissage de Laplace, qui évite une probabilité nulle pour une catégorie absente d’une classe. Les fortes corrélations de Spearman entre variables météo (section « Tests statistiques ») violent l’hypothèse d’indépendance : le classement reste exploitable mais les probabilités sont souvent trop extrêmes.
+
+**Machines à vecteurs de support.** Le SVM cherche l’hyperplan de marge maximale : min ½‖w‖² + C·Σ<sub>i</sub> ξ<sub>i</sub> sous y<sub>i</sub>(wᵀφ(x<sub>i</sub>) + b) ≥ 1 − ξ<sub>i</sub>. C arbitre entre largeur de marge et erreurs d’apprentissage. Le noyau k(x, z) = φ(x)ᵀφ(z) rend la frontière non linéaire : linéaire xᵀz, RBF exp(−γ‖x − z‖²), polynomial (γ·xᵀz + r)<sup>d</sup>. Un γ élevé restreint l’influence de chaque vecteur de support et rend la frontière plus irrégulière. Les scores de marge sont convertis en probabilités par la calibration de Platt, apprise par validation croisée interne au train.
+
+**Métriques.** Avec VP, FP, FN, VN : précision = VP/(VP + FP), rappel = VP/(VP + FN), F1 = 2PR/(P + R). Le F1 macro moyenne le F1 des deux classes ; le F1 pondéré les pondère par leurs effectifs. La ROC-AUC est la probabilité qu’un positif reçoive un score supérieur à un négatif ; elle ne dépend pas de la prévalence. L’Average Precision (aire sous la courbe précision-rappel) dépend de la prévalence et se compare donc à celle-ci (0,076 en 2024) ; elle est plus informative que la ROC-AUC quand les positifs sont rares.
+
+\newpage
 
 # Évaluation chronologique
 
@@ -127,6 +177,64 @@ Les deux modèles supplémentaires, régression logistique et HistGradientBoosti
 
 \newpage
 
+# Optimisation K-Fold (K = 5) des six classifieurs
+
+Le benchmark précédent explorait 2 à 6 réglages par modèle avec une validation chronologique, adaptation du K-Fold dont l’acceptation n’était pas confirmée. Pour répondre à l’exigence d’une recherche systématique avec K ≥ 5, un second lot (*src/optimisation.py*, *results/optimisation_kfold/*) reprend les six modèles sans modifier le premier.
+
+**Plis.** `StratifiedGroupKFold` à cinq plis sur les 104 979 lignes du train, avec l’année comme groupe : chaque année est contrôlée une fois, jamais partagée entre apprentissage et contrôle (deux cellules voisines du même jour ont la même météo), et la proportion de détections reste voisine d’un pli à l’autre (23,6 % à 29,6 %). 2024 et 2025 ne sont jamais lus pendant la recherche.
+
+**Prétraitement dans le pipeline.** Imputation médiane, mise à l’échelle (Z-score, Min-Max, robuste ou Yeo-Johnson selon le modèle) et discrétisation sont des étapes du `Pipeline` : elles sont réapprises sur la partie apprentissage de chaque pli. Le choix de la transformation fait partie de la recherche.
+
+**Critère.** L’Average Precision moyenne des cinq plis. La prévalence varie de 13 % à 43 % selon les années du train ; un F1 au seuil 0,50 dépendrait surtout de cette prévalence, alors que l’AP évalue le classement sans seuil. Le seuil est fixé ensuite sur 2024.
+
+{{KF_RECHERCHE}}
+
+Espaces explorés. **K-NN** : K ∈ {5, 15, 31, 51, 101, 201}, Manhattan ou euclidienne, vote uniforme ou pondéré, trois normalisations. **Arbre** : Gini ou entropie, profondeur 4 à illimitée, feuilles de 10 à 200 observations, ccp_alpha ∈ {0 ; 10⁻⁴ ; 10⁻³}, pondération des classes. **Forêt** : 20 tirages parmi 576 combinaisons (100 ou 200 arbres, profondeur, feuilles, fraction de variables, critère, pondération bootstrap). **Naïve Bayes** : GaussianNB (lissage de variance 10⁻¹¹ à 10⁻³, avec ou sans Yeo-Johnson) et CategoricalNB sur 5, 10 ou 20 classes de quantiles avec α ∈ {0,1 ; 1 ; 10}. **SVM** : noyau linéaire (C de 0,01 à 10), RBF (C de 0,1 à 100, γ ∈ {0,01 ; 0,1 ; scale}) et polynomial de degré 2 ou 3, chacun avec Z-score ou Yeo-Johnson ; 10 000 lignes stratifiées par pli à cause du coût quadratique.
+
+**Réglages retenus.** Arbre : Gini, profondeur 16, 200 observations minimum par feuille, ccp_alpha = 10⁻⁴, classes équilibrées. Forêt : 200 arbres, entropie, profondeur 16, 20 par feuille, 50 % des variables par nœud, pondération par échantillon bootstrap. K-NN : K = 201, euclidienne, vote pondéré, Min-Max (borne supérieure de la grille : le gain entre 101 et 201 n’est que de 0,004). Naïve Bayes : CategoricalNB, 20 classes, α = 0,1. SVM : polynomial de degré 2, C = 1, Yeo-Johnson.
+
+\newpage
+
+# Avant et après optimisation
+
+Chaque modèle est aussi évalué avec les paramètres par défaut de scikit-learn, sur les mêmes plis et avec le même prétraitement minimal.
+
+{{KF_AVANT_APRES}}
+
+![Average Precision avant et après optimisation, en validation croisée (barres d’erreur : écart-type sur 5 plis) et sur 2024.](figures/optimisation/avant_apres.png){width=92%}
+
+L’optimisation est surtout utile là où le défaut surapprend : l’arbre non contraint atteint une AP d’apprentissage de 1,00 pour 0,31 en contrôle ; élagué, il passe à 0,58 et 0,50. K-NN gagne 0,13 en passant de K = 5 à K = 201. La forêt, le SVM et Naïve Bayes gagnent 0,02 à 0,03. Sur 2024 le gain se transfère pour l’arbre, K-NN et le SVM, mais l’AP de Naïve Bayes recule de 0,120 à 0,107 : un réglage choisi sur des années à 27 % de positifs ne garantit pas le meilleur classement d’une saison à 7,6 %. Nous ne corrigeons pas ce recul après coup, car ce serait sélectionner sur la validation.
+
+**Les écarts entre modèles sont-ils significatifs ?** Les six modèles optimisés sont mesurés sur les mêmes cinq plis ; cinq valeurs ne permettent pas de vérifier une normalité. Le test de Friedman compare donc leurs rangs par pli.
+
+{{FRIEDMAN}}
+
+χ² de Friedman = 23,2 (5 ddl), p = 0,0003 : au moins un modèle se distingue. Rangs moyens : forêt 1,4, K-NN 2,0, SVM 2,6, arbre 4,0, Naïve Bayes 5,0, Zero-R 6,0. Avec cinq plis, les écarts entre forêt, K-NN et SVM restent du même ordre que leur variabilité entre plis.
+
+# Évaluation multicritère sur 2024 et analyse des erreurs
+
+Chaque modèle est évalué au seuil qui maximise son F1 sur 2024 (grille de pas 0,05). Le tableau rassemble les métriques demandées : accuracy, précision, rappel, F1 de la classe 1, F1 macro et pondéré, ROC-AUC et Average Precision.
+
+{{KF_2024}}
+
+{{KF_ERREURS}}
+
+![Courbes ROC et précision-rappel 2024 des six modèles optimisés. Pointillés : diagonale et prévalence (0,076), qui est aussi la courbe précision-rappel de Zero-R.](figures/optimisation/roc_pr_2024.png){width=94%}
+
+L’accuracy est trompeuse : Zero-R obtient 0,924 au seuil 0,50 en ne détectant aucun feu. Le F1 pondéré est dominé par la classe 0 (92 % des lignes) ; le F1 macro et l’AP rendent mieux compte de la classe rare. Les six modèles ont des ROC-AUC voisines (0,61 à 0,62) et des AP proches de 0,10–0,11 pour une prévalence de 0,076 : la discrimination est réelle mais faible.
+
+**Règle de sélection fixée avant lecture de 2025.** Le modèle à l’AP 2024 la plus élevée est retenu, puis son seuil de F1 maximal. Le SVM polynomial (AP 0,112) au seuil 0,20 est enregistré dans *results/optimisation_kfold/decision.json* au commit cf9d095, avec les empreintes SHA-256 du pipeline, du protocole et du dataset.
+
+![Matrices de confusion 2024 aux seuils fixés sur 2024.](figures/optimisation/confusions_2024.png){width=80%}
+
+**Faux positifs et faux négatifs.** Au seuil 0,20, le SVM retrouve 446 des 643 détections et émet 3 925 fausses alertes. Les fausses alertes ont un profil proche des vraies détections (médianes : 33,7 °C, 48 % d’humidité, FWI 58) : ce sont des journées propices au feu sans allumage observé. Les détections manquées surviennent par temps plus humide et moins sévère (29,1 °C, 64 %, FWI 37), ce qui évoque des brûlages ou des feux d’origine humaine que la météo n’annonce pas. Juillet et août concentrent 65 % des fausses alertes. Pour un service de surveillance, manquer un feu coûte plus qu’une alerte inutile ; un seuil bas privilégie donc le rappel. Le test de McNemar compare ensuite la règle SVM (modèle et seuil) à chacune des autres sur les mêmes cellules-jours :
+
+{{MCNEMAR}}
+
+Toutes les différences sont significatives après correction BH (p < 10⁻²⁷), dans des sens différents : le SVM se trompe moins souvent que l’arbre et K-NN, mais plus souvent que GaussianNB et la forêt, dont les seuils produisent moins d’alertes. McNemar compare des taux d’erreurs globaux, qui récompensent ici les règles prudentes ; il ne remplace pas l’AP comme critère de sélection.
+
+\newpage
+
 # Sensibilités et limites
 
 À lissage GaussianNB fixé à 1, nous avons réduit les variables sur les cinq mêmes plis, en conservant imputation, échelle et seuil. Le tableau donne la moyenne des scores annuels.
@@ -177,6 +285,18 @@ Sur 8 467 lignes, le résultat final comprend **900 vrais positifs, 222 faux né
 
 \newpage
 
+# Test final 2025 de la décision K-Fold
+
+*src/final_evaluation_kfold.py* refuse d’ouvrir 2025 si la décision diffère de sa version enregistrée dans Git ou si une empreinte a changé. Les cinq autres modèles sont évalués à leur seuil 2024 à titre descriptif ; aucun choix n’en découle.
+
+{{KF_2025}}
+
+![Courbes ROC et précision-rappel 2025, modèles et seuils figés.](figures/optimisation/roc_pr_2025.png){width=94%}
+
+Le SVM K-Fold retrouve 776 des 1 122 détections avec 3 708 fausses alertes (précision 0,173, rappel 0,692, F1 0,277, ROC-AUC 0,632, AP 0,187). Par rapport à la première décision, il émet 1 106 fausses alertes de moins pour 124 détections retrouvées de moins, et ses mesures sans seuil progressent (ROC-AUC +0,022, AP +0,009). Sur 2025 il obtient aussi l’AP la plus élevée des six, ce qui suggère que le critère de sélection s’est transféré ; les écarts restent toutefois de l’ordre de 0,01. Le F1 plus élevé qu’en 2024 vient surtout de la prévalence (13,3 % contre 7,6 %).
+
+\newpage
+
 # À quoi le modèle attribue-t-il le score d’une observation ?
 
 La page SHAP explique le score de la classe avec détection. Le point de départ est le score moyen du modèle sur un fond de vingt observations complètes du train. Une contribution positive augmente le score par rapport à cette référence. Le graphique individuel en cascade relie la base au score obtenu pour la cellule-jour. La vue globale résume l’amplitude et le sens des contributions sur des observations complètes de validation 2024.
@@ -193,12 +313,14 @@ Sur 25 observations de validation tirées avec la graine 42, l’écart absolu m
 
 ![Wildfire Atlas. La carte regroupe les cellules-jours observées par cellule.](docs/interface-bureau.png){width=78%}
 
-Command Center synthétise la couverture. Data Explorer partage les filtres entre statistiques descriptives, données manquantes, histogramme/KDE, fréquences, corrélations et export. Geo Intelligence contrôle les coordonnées. Model Arena rattache scores, courbes et matrices à leurs fichiers d’expérience. Prediction Studio conserve les mesures pendant la navigation et affiche le résultat correspondant au modèle, au seuil et aux entrées soumis. Model Arena présente les fausses alertes par mois et par seuil en 2024, puis le résultat publié sur 2025 dans une vue distincte. Le studio accepte également un CSV de 24 mesures par ligne et exporte les scores dans l’ordre du fichier. Scientific Insights présente le protocole et les tests appariés.
+Command Center synthétise la couverture. Data Explorer partage les filtres entre statistiques descriptives, données manquantes, histogramme/KDE, fréquences, corrélations et export. Geo Intelligence contrôle les coordonnées. Model Arena rattache scores, courbes et matrices à leurs fichiers d’expérience. Prediction Studio conserve les mesures pendant la navigation et affiche le résultat correspondant au modèle, au seuil et aux entrées soumis. Model Arena présente les fausses alertes par mois et par seuil en 2024, puis le résultat publié sur 2025 dans une vue distincte. Le studio accepte également un CSV de 24 mesures par ligne et exporte les scores dans l’ordre du fichier. Scientific Insights présente le protocole, les tests appariés et un onglet consacré aux tests de Shapiro–Wilk, Mann–Whitney, khi-deux et Spearman. Model Arena comporte une vue « Optimisation K-Fold (K = 5) » : avant/après, tableau multicritère, courbes ROC et précision-rappel, matrice de confusion à seuil réglable, erreurs par mois, Friedman, McNemar et test 2025. Les six pipelines optimisés sont utilisables dans Prediction Studio avec leur seuil 2024.
 
 IASD17 a livré l’explicabilité SHAP, les bandes de score et son parcours de prédiction par lot. SIAD03 a intégré et vérifié ces fonctionnalités avec le contrat commun. Le dépôt collectif apporte les observations, le cadrage et un arbre historique. Le lot SIAD03 comprend audit, nettoyage, statistiques, EDA, Zero-R/NB et interface. La branche d’intégration SIAD03 ajoute les recherches K-NN, SVM, forêt et arbre compatible, le gel du modèle et ce rapport, avec assistance de développement. Le lot secondaire K-NN et ACP reste attribué à son auteur dans l’historique Git.
 
 Depuis la racine, installer `requirements-dev.txt` sous Python 3.12. Lancer `python -m pytest -q` puis `python -m streamlit run src/app.py`. La commande `python -m src.models --output results/local_runs/benchmark` répète le développement dans un dossier neuf. Le README décrit la reproduction séparée du test gelé et de ce PDF. Les prédictions, paramètres par pli, versions et empreintes sont disponibles dans *results/benchmark_final/*.
 
-**Conclusion.** Le transfert entre saisons et le coût des faux positifs dominent la lecture du résultat. Une utilisation prospective demanderait de connaître les mesures au moment de l’alerte et de suivre les performances sur une nouvelle cohorte.
+La commande `python -m src.optimisation --output results/local_runs/kfold` reproduit le lot K-Fold (environ 1 h 30 sur quatre cœurs) ; `python -m src.statistical_tests data --output …` et `models --output …` reproduisent les tests.
+
+**Conclusion.** L’optimisation systématique améliore nettement l’arbre et K-NN en validation croisée et apporte un gain modeste mais mesurable sur 2025. Le transfert entre saisons et le coût des faux positifs dominent toujours la lecture du résultat. Une utilisation prospective demanderait de connaître les mesures au moment de l’alerte et de suivre les performances sur une nouvelle cohorte.
 
 **Références.** [Cahier du mini-projet](https://github.com/hosniadilemp-a11y/DataMiningProjectPage) · [Dictionnaire du producteur](https://github.com/Abdelmalek05/fire-detection-model/blob/0755f4e47f54a9e582b4f53d28f2a610098bbf1c/docs/DATASET.md) · [Jeu de données](https://www.kaggle.com/datasets/abdelmaleknedjar/algeria-wildfire-risk-121k-labelled-cell-days) · [Validation croisée scikit-learn](https://scikit-learn.org/stable/modules/cross_validation.html) · [Test binomial exact SciPy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.binomtest.html). Données sous CC BY 4.0, attributions complètes dans *docs/SOURCES.md*.

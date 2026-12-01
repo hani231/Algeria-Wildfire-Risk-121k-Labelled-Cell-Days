@@ -1,0 +1,10 @@
+{
+  "model": "SVM",
+  "threshold": 0.2,
+  "rule": "Average Precision 2024 maximale parmi les six modèles, puis seuil de F1 2024 maximal.",
+  "average_precision_2024": 0.11184432714390244,
+  "sha256": "81d0dfd6de5d5fbeecfacfdfeb2b72111b0661383406f0418cfb7b1f0abe9c5a",
+  "refit": false,
+  "raw_sha256": "cc260f954f76651c745c688c51e962a5fdbc4ee92d487ecd5577ba2aff7ecc26",
+  "config_sha256": "f838ec8816d07d1d257fd2efc7911523df33f7983ec38932b9f9edae0c6ff23f"
+}

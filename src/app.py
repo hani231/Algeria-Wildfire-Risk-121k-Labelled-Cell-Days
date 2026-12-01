@@ -25,11 +25,15 @@ try:
         from src.ui.shap_page import explainability
         explainability()
     elif page == 'Méthodologie':
-        protocol, analysis = st.tabs(['Protocole et qualité', 'Analyses appariées'])
+        protocol, analysis, tests = st.tabs(['Protocole et qualité', 'Analyses appariées',
+                                             'Tests statistiques'])
         with protocol:
             methodology()
         with analysis:
             statistics()
+        with tests:
+            from src.ui.optimisation_page import statistical_tests
+            statistical_tests()
     else:
         pages[page]()
 except (OSError, ValueError, KeyError) as error:

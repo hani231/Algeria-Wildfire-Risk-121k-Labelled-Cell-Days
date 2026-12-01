@@ -7,7 +7,7 @@ header {border-bottom:2pt solid #28776b;margin-bottom:5mm}
 p {margin:2mm 0;text-align:left}
 table {border-collapse:collapse;width:100%;font-size:8.4pt;margin:3mm 0;break-inside:avoid}
 td,th {padding:1.4mm;border-bottom:.4pt solid #b0c6bf;text-align:right}
-th {background:#e0efea} td:first-child,th:first-child {text-align:left}
+th {background:#e0efea} td:first-child,th:first-child {text-align:left;white-space:nowrap}
 figure {break-inside:avoid;margin:3mm 0;text-align:center}
 img {max-height:72mm;max-width:100%;object-fit:contain}
 figcaption {color:#355752;font-size:8.5pt}
