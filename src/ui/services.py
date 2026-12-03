@@ -13,8 +13,10 @@ from src.siad03_extensions.data import ROOT, load_development
 from src.siad03_nb.contract import validate_protocol
 
 BENCH = ROOT / 'results/siad03_extensions/benchmark'
+BOOST = ROOT / 'results/boosting/benchmark'
 BATCHES = {name: LOT for name in ('GaussianNB', *MANDATORY)}
 BATCHES.update({name: BENCH for name in ('LogisticRegression', 'HistGradientBoosting')})
+BATCHES.update({name: BOOST for name in ('XGBoost', 'AdaBoost')})
 ARTIFACTS = {name: folder/(name + '.joblib') for name, folder in BATCHES.items()}
 
 

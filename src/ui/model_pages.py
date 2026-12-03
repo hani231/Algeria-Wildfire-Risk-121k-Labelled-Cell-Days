@@ -20,6 +20,8 @@ DESCRIPTIONS = {
     'DecisionTree': 'Sépare les observations par une suite de seuils.',
     'LogisticRegression': 'Combine les variables par une somme pondérée.',
     'HistGradientBoosting': 'Additionne les corrections successives de petits arbres.',
+    'XGBoost': 'Booste des arbres par gradient, après imputation et standardisation apprises.',
+    'AdaBoost': 'Combine séquentiellement des arbres courts en repondérant les erreurs.',
 }
 
 
