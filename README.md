@@ -169,7 +169,7 @@ python -m src.feature_comparison --output results/local_runs/benchmark/ablation_
 python -m src.development_profiles --output results/local_runs/profils
 ```
 
-Pour examiner le test final, lire le [résultat déjà publié](results/test_final/result.json). Les tests automatiques vérifient sa cohérence avec les prédictions archivées. Pour reconstruire le PDF dans une copie de travail, lancer `PANDOC_PDF_ENGINE=weasyprint python -m src.build_report` (page de garde, sommaire et chapitres numérotés), puis `python -m src.build_report --verify` pour comparer les 21 tableaux au PDF. Sans cette variable, Pandoc utilise XeLaTeX. Le gabarit Markdown accepte des tableaux injectés depuis les CSV et la figure ROC/PR est régénérée à partir des scores. Les versions du lot et les temps sont inclus dans le manifeste et les CSV. L’installation locale de l’app se limite aux dépendances Python.
+Pour examiner le test final, lire le [résultat déjà publié](results/test_final/result.json). Les tests automatiques vérifient sa cohérence avec les prédictions archivées. Pour reconstruire le PDF dans une copie de travail, lancer `PANDOC_PDF_ENGINE=weasyprint python -m src.build_report` (page de garde, sommaire et chapitres numérotés), puis `python -m src.build_report --verify` pour comparer les 26 tableaux au PDF. Sans cette variable, Pandoc utilise XeLaTeX. Le gabarit Markdown accepte des tableaux injectés depuis les CSV et la figure ROC/PR est régénérée à partir des scores. Les versions du lot et les temps sont inclus dans le manifeste et les CSV. L’installation locale de l’app se limite aux dépendances Python.
 
 ### Expériences complémentaires et vérification
 
