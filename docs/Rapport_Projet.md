@@ -358,7 +358,7 @@ Au seuil 0,50, XGBoost obtient un F1 de 0,122, une AP de 0,108 et une ROC-AUC de
 
 Les courbes précision-rappel restent proches de la prévalence (0,076) et l’AP ne dépasse pas 0,108 : le signal capté est réel mais faible, comme pour les six modèles du benchmark principal. XGBoost et AdaBoost ne battent pas le SVM gelé, dont l’AP 2024 vaut 0,112 et dont le seuil 0,20 retrouve 446 détections. Le seuil commun de 0,50 pénalise le rappel des deux modèles ; un seuil plus bas augmenterait le rappel au prix de nombreuses fausses alertes, et le choisir sur 2024 reviendrait à sélectionner sur la validation. La décision gelée reste donc le SVM au seuil 0,20.
 
-Ce comparatif remplit néanmoins l’objectif méthodologique : il vérifie que deux familles de boosting, souvent performantes sur de grands jeux tabulaires, ne dominent pas ici un jeu de 24 variables corrélées, déséquilibré et soumis à un changement de prévalence entre 2012–2023 et 2024. Les pipelines sont sérialisés, les scores de validation sont reproduits à l’identique par les tests et les deux modèles sont disponibles dans Model Arena et Prediction Studio.
+Ce comparatif remplit néanmoins l’objectif méthodologique : il vérifie que deux familles de boosting, souvent performantes sur de grands jeux tabulaires, ne dominent pas ici un jeu de 24 variables corrélées, déséquilibré et soumis à un changement de prévalence entre 2012–2023 et 2024. Les pipelines sont sérialisés, les scores de validation sont reproduits à 10⁻⁶ près par les tests et les deux modèles sont disponibles dans Model Arena et Prediction Studio.
 
 
 \newpage
