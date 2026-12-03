@@ -4,6 +4,14 @@
   "raw_sha256": "cc260f954f76651c745c688c51e962a5fdbc4ee92d487ecd5577ba2aff7ecc26",
   "alpha": 0.05,
   "correction": "Benjamini–Hochberg (FDR) par famille de tests",
+  "tests": [
+    "Shapiro–Wilk",
+    "Mann–Whitney U",
+    "Khi-deux",
+    "Kruskal–Wallis",
+    "Spearman"
+  ],
+  "kruskal_groups": "mois de juin à octobre",
   "shapiro_sample": 500,
   "seed": 42,
   "limits": [

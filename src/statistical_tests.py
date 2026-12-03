@@ -10,15 +10,18 @@ Partie A — données, train uniquement (2024 et 2025 ne sont jamais lus ici) :
    Benjamini–Hochberg pour 24 comparaisons.
 3. Khi-deux d'indépendance mois × label et classe de FWI × label, avec V de
    Cramér : deux variables qualitatives, effectifs attendus tous > 5.
-4. Corrélations de Spearman entre prédicteurs : relations monotones non
+4. Kruskal–Wallis par prédicteur entre les cinq mois de la saison : comparer
+   des distributions sur k > 2 groupes indépendants sans hypothèse de
+   normalité ; taille d'effet epsilon-carré ; correction de Benjamini–Hochberg.
+5. Corrélations de Spearman entre prédicteurs : relations monotones non
    linéaires, robustes aux extrêmes ; repère la redondance qui viole
    l'indépendance conditionnelle supposée par Naïve Bayes.
 
 Partie B — modèles, à partir du lot ``results/optimisation_kfold`` :
 
-5. Test de Friedman sur l'Average Precision des cinq plis (mesures appariées
+6. Test de Friedman sur l'Average Precision des cinq plis (mesures appariées
    par pli, six modèles, aucune hypothèse de normalité avec cinq valeurs).
-6. Test de McNemar exact entre le modèle retenu et chaque autre modèle sur 2024 :
+7. Test de McNemar exact entre le modèle retenu et chaque autre modèle sur 2024 :
    mêmes observations classées par deux modèles, on compare les désaccords.
 
 Limite commune : les cellules-jours voisines dans l'espace et le temps ne sont
@@ -115,6 +118,28 @@ def chi_square(train):
     return pd.DataFrame(rows), tables
 
 
+def kruskal_wallis(train, features):
+    """Comparer chaque prédicteur entre les cinq mois (juin à octobre)."""
+    frame = train.assign(month=train.date.dt.month)
+    months = sorted(frame.month.unique())
+    if len(months) < 3:
+        raise ValueError('Kruskal–Wallis requiert au moins trois groupes mensuels.')
+    rows = []
+    for col in features:
+        groups = [frame.loc[frame.month.eq(month), col].dropna().to_numpy() for month in months]
+        h, p = stats.kruskal(*groups)
+        n = sum(len(group) for group in groups)
+        # ε² = H/(n−1) : part de variance de rang attribuable au mois, dans [0, 1].
+        epsilon_squared = max(0.0, float(h) / (n - 1)) if n > 1 else np.nan
+        rows.append(dict(variable=col, n=n, groups=len(groups), h_statistic=h,
+                         p_value=p, epsilon_squared=epsilon_squared))
+    table = pd.DataFrame(rows)
+    table['p_bh'] = bh_adjust(table.p_value)
+    table['effect_size'] = pd.cut(table.epsilon_squared, [-np.inf, .01, .06, .14, np.inf],
+                                  labels=['négligeable', 'faible', 'moyen', 'fort']).astype(str)
+    return table.sort_values('epsilon_squared', ascending=False).reset_index(drop=True)
+
+
 def spearman(train, features, threshold=0.9):
     rho = train[features].corr(method='spearman')
     pairs = [dict(variable_1=a, variable_2=b, spearman_rho=rho.loc[a, b])
@@ -136,12 +161,16 @@ def data_tests(output):
     chi.to_csv(out / 'chi2.csv', index=False)
     for name, table in tables.items():
         table.to_csv(out / f'chi2_table_{name}.csv', index=False)
+    kw = kruskal_wallis(train, features)
+    kw.to_csv(out / 'kruskal_wallis.csv', index=False)
     rho, pairs = spearman(train, features)
     rho.to_csv(out / 'spearman_matrix.csv')
     pairs.to_csv(out / 'spearman_redundant_pairs.csv', index=False)
     write_json(out / 'method.json', dict(
         population='train 2012–2023 uniquement', n_train=len(train), raw_sha256=provenance['raw_sha256'],
         alpha=0.05, correction='Benjamini–Hochberg (FDR) par famille de tests',
+        tests=['Shapiro–Wilk', 'Mann–Whitney U', 'Khi-deux', 'Kruskal–Wallis', 'Spearman'],
+        kruskal_groups='mois de juin à octobre',
         shapiro_sample=SHAPIRO_N, seed=SEED,
         limits=['Dépendance spatio-temporelle des cellules-jours : p-values optimistes.',
                 'Négatifs appariés par le producteur : les taux de détection ne sont pas des risques absolus.',

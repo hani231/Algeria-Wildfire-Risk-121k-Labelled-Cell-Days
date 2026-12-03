@@ -7,7 +7,7 @@ import pytest
 from scipy import stats
 
 from src.siad03_extensions.data import ROOT
-from src.statistical_tests import bh_adjust, cramers_v, mann_whitney, mcnemar, rank_biserial, spearman
+from src.statistical_tests import bh_adjust, cramers_v, kruskal_wallis, mann_whitney, mcnemar, rank_biserial, spearman
 
 OUT = ROOT / 'results/statistical_tests'
 
@@ -41,6 +41,20 @@ def test_cramers_v_bounds():
     assert cramers_v(pd.crosstab([0, 1, 0, 1] * 10, [0, 0, 1, 1] * 10)) == pytest.approx(0)
 
 
+def test_kruskal_wallis_detects_seasonal_shift():
+    rng = np.random.default_rng(1)
+    months = np.repeat([6, 7, 8, 9, 10], 100)
+    frame = pd.DataFrame({
+        'date': pd.to_datetime({'year': 2020, 'month': months, 'day': 1}),
+        'seasonal': months + rng.normal(0, .1, len(months)),
+        'noise': rng.normal(0, 1, len(months)),
+    })
+    table = kruskal_wallis(frame, ['seasonal', 'noise']).set_index('variable')
+    assert table.loc['seasonal', 'p_bh'] < 1e-6
+    assert table.loc['seasonal', 'epsilon_squared'] > table.loc['noise', 'epsilon_squared']
+    assert table.loc['seasonal', 'groups'] == 5
+
+
 def test_mcnemar_counts_disagreements_only():
     y = np.array([1, 1, 0, 0, 1])
     n01, n10, p = mcnemar(y, [1, 1, 0, 1, 0], [1, 0, 1, 0, 0])
@@ -63,6 +77,8 @@ def test_published_data_tests_use_train_only():
     assert len(mw) == 24 and (mw.n_fire + mw.n_no_fire).max() <= 104979
     chi = pd.read_csv(OUT / 'data/chi2.csv')
     assert (chi.min_expected > 5).all()
+    kw = pd.read_csv(OUT / 'data/kruskal_wallis.csv')
+    assert len(kw) == 24 and kw.p_bh.between(0, 1).all() and (kw.epsilon_squared >= 0).all()
 
 
 @pytest.mark.skipif(not (OUT / 'models/friedman.json').is_file(), reason='tests non publiés')
