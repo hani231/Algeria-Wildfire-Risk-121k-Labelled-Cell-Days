@@ -1,4 +1,7 @@
 """Contrats du benchmark complémentaire XGBoost et AdaBoost."""
+import json
+
+import joblib
 import numpy as np
 import pandas as pd
 import pytest
@@ -6,8 +9,10 @@ from sklearn.base import clone
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 
-from src.boosting_benchmark import MODELS, candidates, preparation
+from src.boosting_benchmark import LOT, MODELS, candidates, preparation
+from src.siad03_extensions.data import load_development
 from src.train_decision_tree import build_temporal_splits
+from threadpoolctl import threadpool_limits
 
 
 def synthetic():
@@ -59,3 +64,19 @@ def test_the_five_folds_stay_chronological():
     for fit, check in folds:
         assert frame.iloc[fit].date.max() < frame.iloc[check].date.min()
         assert not set(fit).intersection(check)
+
+
+def test_published_batch_reproduces_the_validation_scores():
+    _, val, features, _ = load_development()
+    saved = pd.read_csv(LOT / 'predictions_validation.csv', parse_dates=['date'])
+    keys = ['date', 'cell_id', 'year', 'label']
+    pd.testing.assert_frame_equal(saved[keys], val[keys].reset_index(drop=True))
+    assert saved.year.eq(2024).all() and len(saved) == len(val)
+    summary = json.loads((LOT / 'search_summary.json').read_text())
+    for name in MODELS:
+        model = joblib.load(LOT / f'{name}.joblib')
+        assert list(model.feature_names_in_) == features
+        assert all(model.get_params()[key] == value for key, value in summary[name]['best_params'].items())
+        with threadpool_limits(limits=1):
+            score = model.predict_proba(val[features])[:, list(model.classes_).index(1)]
+        np.testing.assert_allclose(saved[name], score, atol=1e-12, rtol=1e-12)

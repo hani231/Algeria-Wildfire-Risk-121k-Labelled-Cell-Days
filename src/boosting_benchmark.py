@@ -93,7 +93,8 @@ def run(output):
     predictions = val[['cell_id', 'date', 'year', 'label']].copy()
     for name, model in fitted.items():
         score = model.predict_proba(val[features])[:, list(model.classes_).index(1)]
-        predictions[name] = score
+        # Les scores sont figés en float64 : la précision CSV suffit à reproduire l'inférence.
+        predictions[name] = np.asarray(score, dtype=float)
         records.append(dict(model=name, **metrics(val.label, score)))
     predictions.to_csv(out / 'predictions_validation.csv', index=False)
     pd.DataFrame(records).to_csv(out / 'metrics.csv', index=False)
