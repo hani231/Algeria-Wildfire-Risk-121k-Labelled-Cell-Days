@@ -1,0 +1,61 @@
+"""Contrats du benchmark complémentaire XGBoost et AdaBoost."""
+import numpy as np
+import pandas as pd
+import pytest
+from sklearn.base import clone
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+
+from src.boosting_benchmark import MODELS, candidates, preparation
+from src.train_decision_tree import build_temporal_splits
+
+
+def synthetic():
+    rng = np.random.default_rng(42)
+    features = [f'mesure_{i}' for i in range(5)]
+    train = pd.DataFrame(rng.normal(loc=0, scale=1, size=(200, 5)), columns=features)
+    train.iloc[0, 0] = np.nan
+    check = pd.DataFrame(rng.normal(loc=100, scale=1, size=(40, 5)), columns=features)
+    frame = pd.concat([train, check], ignore_index=True)
+    label = (frame.fillna(0).mesure_0 + rng.normal(scale=.5, size=len(frame)) > 0).astype(int)
+    return train, check, label, features
+
+
+@pytest.mark.parametrize('name', MODELS)
+def test_pipeline_is_a_column_transformer_inside_the_fold(name):
+    train, check, label, features = synthetic()
+    estimator, grid = candidates(features)[name]
+    assert isinstance(estimator, Pipeline)
+    assert [step for step, _ in estimator.steps] == ['preparation', 'classifieur']
+    preparation_step = estimator.named_steps['preparation']
+    assert isinstance(preparation_step, ColumnTransformer)
+    assert preparation_step.remainder == 'drop'
+    assert [columns for _, _, columns in preparation_step.transformers] == [features]
+    assert grid and all(key.startswith('classifieur__') for candidate in grid for key in candidate)
+    model = clone(estimator).set_params(**{key: values[0] for key, values in grid[0].items()})
+    model.fit(train, label[:len(train)])
+    probabilities = model.predict_proba(check)
+    assert probabilities.shape == (len(check), 2)
+    assert np.isfinite(probabilities).all()
+    assert ((probabilities >= 0) & (probabilities <= 1)).all()
+
+
+def test_preparation_learns_statistics_on_the_fold_only():
+    train, check, _, features = synthetic()
+    fitted = preparation(features).fit(train)
+    imputer = fitted.named_transformers_['mesures'].named_steps['imputer']
+    column = features[0]
+    assert imputer.statistics_[0] == pytest.approx(train[column].median())
+    combined = pd.concat([train, check])[column].median()
+    assert not np.isclose(imputer.statistics_[0], combined)
+
+
+def test_the_five_folds_stay_chronological():
+    frame = pd.DataFrame([(pd.Timestamp(year, 6, day), year, day % 2)
+                          for year in range(2012, 2024) for day in range(1, 5)],
+                         columns=['date', 'year', 'label'])
+    folds = build_temporal_splits(frame, [2019, 2020, 2021, 2022, 2023])
+    assert len(folds) == 5
+    for fit, check in folds:
+        assert frame.iloc[fit].date.max() < frame.iloc[check].date.min()
+        assert not set(fit).intersection(check)
