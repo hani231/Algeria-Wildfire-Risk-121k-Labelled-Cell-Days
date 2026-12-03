@@ -1,0 +1,21 @@
+{
+  "XGBoost": {
+    "best_params": {
+      "classifieur__learning_rate": 0.1,
+      "classifieur__max_depth": 3,
+      "classifieur__n_estimators": 200
+    },
+    "cv_f1": 0.41079355653584215,
+    "seconds": 75.14961198499986,
+    "candidates": 4
+  },
+  "AdaBoost": {
+    "best_params": {
+      "classifieur__learning_rate": 1.0,
+      "classifieur__n_estimators": 60
+    },
+    "cv_f1": 0.36656368996275307,
+    "seconds": 178.4929210679993,
+    "candidates": 4
+  }
+}
