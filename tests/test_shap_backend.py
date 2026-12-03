@@ -7,7 +7,8 @@ from src.ui.services import CONFIG, ROOT, pipeline, training
 from streamlit.testing.v1 import AppTest
 
 ALL_PIPELINES = ('GaussianNB', 'Zero-R', 'DecisionTree', 'Random Forest',
-                 'K-NN', 'SVM', 'LogisticRegression', 'HistGradientBoosting')
+                 'K-NN', 'SVM', 'LogisticRegression', 'HistGradientBoosting',
+                 'XGBoost', 'AdaBoost')
 
 
 @pytest.fixture(scope='module')
@@ -39,7 +40,9 @@ def test_sample_background_requires_complete_rows():
     ('GaussianNB', 'permutation'), ('Zero-R', 'permutation'),
     ('K-NN', 'permutation'), ('SVM', 'permutation'),
     ('LogisticRegression', 'permutation'),
-    ('HistGradientBoosting', 'permutation')])
+    ('HistGradientBoosting', 'permutation'),
+    ('XGBoost', 'permutation'),
+    ('AdaBoost', 'permutation')])
 def test_strategy_selection(name, strategy, features, background):
     explainer = make_explainer(pipeline(name), background)
     assert explainer.strategy == strategy
