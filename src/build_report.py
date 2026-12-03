@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -14,6 +15,18 @@ from src.siad03_extensions.data import ROOT
 
 SOURCE = ROOT / 'docs/Rapport_Projet.md'
 OUTPUT = ROOT / 'docs/Rapport_Projet.pdf'
+
+
+def pandoc_binary():
+    """Trouver Pandoc dans le PATH, sinon dans le binaire fourni par pypandoc."""
+    found = shutil.which('pandoc')
+    if found:
+        return found
+    try:
+        import pypandoc
+        return pypandoc.get_pandoc_path()
+    except (ImportError, OSError):
+        return 'pandoc'
 
 
 def format_value(value):
@@ -214,14 +227,14 @@ def build():
         expanded = Path(folder)/'report.md'
         if engine == 'weasyprint':
             source = source.replace(r'\newpage', '<div style="break-after:page"></div>')
-            html = subprocess.run(['pandoc','--from=markdown','--to=html5','--standalone',
+            html = subprocess.run([pandoc_binary(),'--from=markdown','--to=html5','--standalone',
                                    '--mathml', '--toc', '--toc-depth=2', '--number-sections',
                                    '--css', 'docs/rapport.css'], input=source, text=True, capture_output=True, check=True)
             from weasyprint import HTML
             HTML(string=html.stdout, base_url=str(ROOT)+'/').write_pdf(OUTPUT)
             return
         expanded.write_text(source,encoding='utf-8')
-        subprocess.run(['pandoc',str(expanded),'--pdf-engine='+os.environ.get('PANDOC_PDF_ENGINE','xelatex'),'-o',str(OUTPUT)],
+        subprocess.run([pandoc_binary(),str(expanded),'--pdf-engine='+os.environ.get('PANDOC_PDF_ENGINE','xelatex'),'-o',str(OUTPUT)],
                        cwd=ROOT, check=True)
 
 
