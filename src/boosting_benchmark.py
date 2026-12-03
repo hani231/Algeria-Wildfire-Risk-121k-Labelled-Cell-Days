@@ -11,7 +11,6 @@ import platform
 import time
 from pathlib import Path
 
-import joblib
 import numpy as np
 import pandas as pd
 import sklearn
@@ -25,6 +24,7 @@ from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 from xgboost import XGBClassifier
 
+from src.model_artifacts import load_pipeline, save_pipeline
 from src.siad03_extensions.data import ROOT, load_development, new_output, write_json
 from src.siad03_extensions.evaluation import metrics
 from src.train_decision_tree import build_temporal_splits
@@ -68,6 +68,7 @@ def run(output):
         'python': platform.python_version(), 'sklearn': sklearn.__version__,
         'xgboost': xgboost.__version__,
         'selection': 'F1 moyen sur 5 plis chronologiques croissants ; seuil 0,5',
+        'serialization': 'joblib sans booster + JSON portable pour XGBoost',
         'protocol_status': 'proposition_a_harmoniser', 'random_state': SEED,
         'test_evaluated': False})
     pd.DataFrame([dict(validation_year=int(train.iloc[v].year.min()),
@@ -82,9 +83,10 @@ def run(output):
         search.fit(train[features], train.label)
         elapsed = time.perf_counter() - start
         model = search.best_estimator_
-        joblib.dump(model, out / f'{name}.joblib')
+        artifact = out / f'{name}.joblib'
+        save_pipeline(model, artifact)
         np.testing.assert_allclose(model.predict_proba(val[features]),
-            joblib.load(out / f'{name}.joblib').predict_proba(val[features]))
+            load_pipeline(artifact).predict_proba(val[features]))
         pd.DataFrame(search.cv_results_).to_csv(out / f'{name}_cv.csv', index=False)
         searches[name] = dict(best_params=search.best_params_, cv_f1=search.best_score_,
             seconds=elapsed, candidates=len(search.cv_results_['params']))

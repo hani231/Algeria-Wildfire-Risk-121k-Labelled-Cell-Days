@@ -68,5 +68,6 @@
   "xgboost": "3.4.1",
   "selection": "F1 moyen sur 5 plis chronologiques croissants ; seuil 0,5",
   "protocol_status": "proposition_a_harmoniser",
-  "random_state": 42
+  "random_state": 42,
+  "serialization": "joblib sans booster + JSON portable pour XGBoost"
 }

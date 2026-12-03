@@ -1,7 +1,6 @@
 """Contrats du benchmark complémentaire XGBoost et AdaBoost."""
 import json
 
-import joblib
 import numpy as np
 import pandas as pd
 import pytest
@@ -10,6 +9,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 
 from src.boosting_benchmark import LOT, MODELS, candidates, preparation
+from src.model_artifacts import load_pipeline, save_pipeline, sidecar
 from src.siad03_extensions.data import load_development
 from src.train_decision_tree import build_temporal_splits
 from threadpoolctl import threadpool_limits
@@ -66,6 +66,20 @@ def test_the_five_folds_stay_chronological():
         assert not set(fit).intersection(check)
 
 
+def test_xgboost_pipeline_is_saved_without_platform_specific_rng(tmp_path):
+    train, check, label, features = synthetic()
+    model = candidates(features)['XGBoost'][0]
+    model.set_params(classifieur__n_estimators=10)
+    model.fit(train, label[:len(train)])
+    path = tmp_path / 'XGBoost.joblib'
+    save_pipeline(model, path)
+    assert sidecar(path).is_file()
+    assert b'rng_state' not in path.read_bytes()
+    reloaded = load_pipeline(path)
+    np.testing.assert_allclose(reloaded.predict_proba(check), model.predict_proba(check),
+                               rtol=0, atol=1e-12)
+
+
 def test_published_batch_reproduces_the_validation_scores():
     _, val, features, _ = load_development()
     saved = pd.read_csv(LOT / 'predictions_validation.csv', parse_dates=['date'])
@@ -74,7 +88,7 @@ def test_published_batch_reproduces_the_validation_scores():
     assert saved.year.eq(2024).all() and len(saved) == len(val)
     summary = json.loads((LOT / 'search_summary.json').read_text())
     for name in MODELS:
-        model = joblib.load(LOT / f'{name}.joblib')
+        model = load_pipeline(LOT / f'{name}.joblib')
         assert list(model.feature_names_in_) == features
         assert all(model.get_params()[key] == value for key, value in summary[name]['best_params'].items())
         with threadpool_limits(limits=1):

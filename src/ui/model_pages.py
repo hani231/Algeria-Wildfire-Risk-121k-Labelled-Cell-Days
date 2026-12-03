@@ -5,7 +5,7 @@ import streamlit as st
 from src.ui.batch import batch_panel
 from src.explainability.alert_levels import alert_badge
 from src.ui.curves import curves
-from src.ui.services import (BENCH, BATCHES, decision, ROOT, ARTIFACTS, comparison, input_summary, pipeline,
+from src.ui.services import (BENCH, BATCHES, decision, ROOT, ARTIFACTS, artifact_stamp, comparison, input_summary, pipeline,
                              classify, _load_pipeline)
 from src.optimisation import LOT
 from src.ui.optimisation_page import kfold_pipelines, optimisation
@@ -186,7 +186,7 @@ def prediction():
                         format_func=lambda n: f'{n} (décision gelée, recommandé)' if n == frozen else n)
     if name in tuned:
         path, threshold = tuned[name]
-        model = _load_pipeline(path, path.stat().st_mtime_ns)
+        model = _load_pipeline(path, artifact_stamp(path))
         st.caption(f"Seuil de classification : {threshold:.2f}, fixé sur la validation 2024 "
                    "(F1 maximal) pour ce pipeline optimisé par K-Fold.")
     else:
