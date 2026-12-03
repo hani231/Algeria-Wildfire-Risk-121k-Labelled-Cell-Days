@@ -1,6 +1,6 @@
 # SIAD03 — Analyse des détections d’incendie et interface Wildfire Atlas
 
-> Document d’étape antérieur au benchmark final. [Résultats et rapport collectif](../Rapport_MiniProject.pdf).
+> Document d’étape antérieur au benchmark final. [Résultats et rapport collectif](../Rapport_Projet.pdf).
 
 
 ## Données et contrôle qualité

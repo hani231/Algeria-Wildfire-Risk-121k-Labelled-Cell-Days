@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -11,6 +12,21 @@ import pandas as pd
 
 from src.models import LOT
 from src.siad03_extensions.data import ROOT
+
+SOURCE = ROOT / 'docs/Rapport_Projet.md'
+OUTPUT = ROOT / 'docs/Rapport_Projet.pdf'
+
+
+def pandoc_binary():
+    """Trouver Pandoc dans le PATH, sinon dans le binaire fourni par pypandoc."""
+    found = shutil.which('pandoc')
+    if found:
+        return found
+    try:
+        import pypandoc
+        return pypandoc.get_pandoc_path()
+    except (ImportError, OSError):
+        return 'pandoc'
 
 
 def format_value(value):
@@ -32,6 +48,42 @@ $body
 \hline
 \end{tabular}
 \end{center}""").substitute(align='l'+'r'*(len(frame.columns)-1), body=body)
+
+
+def boosting_tables():
+    """Tableaux du lot complémentaire XGBoost/AdaBoost (validation 2024)."""
+    lot = ROOT/'results/boosting/benchmark'
+    metrics = pd.read_csv(lot/'metrics.csv').set_index('model')
+    summary = json.loads((lot/'search_summary.json').read_text())
+    rows = []
+    for name in ('XGBoost', 'AdaBoost'):
+        cv = pd.read_csv(lot/f'{name}_cv.csv')
+        best = cv.loc[cv.mean_test_f1.idxmax()]
+        params = summary[name]['best_params']
+        rows.append({'Modèle': name,
+                     'Taux': params['classifieur__learning_rate'],
+                     'Profondeur': params.get('classifieur__max_depth', '—'),
+                     'Arbres': params['classifieur__n_estimators'],
+                     'F1 CV': best.mean_test_f1,
+                     'AP CV': best.mean_test_average_precision,
+                     'ROC-AUC CV': best.mean_test_roc_auc})
+    core = metrics.rename_axis('Modèle').reset_index()
+    columns = {'accuracy': 'Acc.', 'precision': 'Préc.', 'recall': 'Rappel', 'f1': 'F1',
+               'roc_auc': 'ROC', 'average_precision': 'AP', 'brier': 'Brier'}
+    normalized = []
+    for _, row in core.iterrows():
+        total0, total1 = row.tn + row.fp, row.fn + row.tp
+        normalized.append({'Modèle': row['Modèle'], 'Classe réelle': 0,
+                           'Prédit 0 (%)': 100*row.tn/total0, 'Prédit 1 (%)': 100*row.fp/total0})
+        normalized.append({'Modèle': row['Modèle'], 'Classe réelle': 1,
+                           'Prédit 0 (%)': 100*row.fn/total1, 'Prédit 1 (%)': 100*row.tp/total1})
+    return {
+        'BOOST_CV': pd.DataFrame(rows),
+        'BOOST_SCORES': core[['Modèle', *columns]].rename(columns=columns),
+        'BOOST_CONFUSIONS': core[['Modèle', 'tn', 'fp', 'fn', 'tp']].rename(
+            columns={'tn': 'VN', 'fp': 'FP', 'fn': 'FN', 'tp': 'VP'}),
+        'BOOST_NORMALISEES': pd.DataFrame(normalized),
+    }
 
 
 def published_tables():
@@ -67,7 +119,7 @@ def published_tables():
         effects = pd.read_csv(ROOT/f'results/audit_siad03/statistiques_{suffix}.csv').set_index('variable')
         statistics.append({'Appariement': pairing, 'Température maximale (°C)': effects.at['temp_max', 'ecart_annuel_moyen'],
                            'Humidité moyenne (points)': effects.at['rh_mean', 'ecart_annuel_moyen']})
-    return {**kfold_tables(),
+    return {**kfold_tables(), **boosting_tables(),
         'APPARIEMENTS': pd.DataFrame(statistics),
         'TEMPERATURE': temperature.rename(columns={'stratum': 'Intervalle (°C)', 'n': 'Cellules-jours',
                                                    'tp': 'VP', 'fp': 'FP', 'fn': 'FN', 'tn': 'VN'}),
@@ -126,6 +178,13 @@ def kfold_tables():
                  'min_expected': 'Effectif attendu min.'})
     tables['SPEARMAN'] = pd.read_csv(stats/'data/spearman_redundant_pairs.csv').rename(
         columns={'variable_1': 'Variable 1', 'variable_2': 'Variable 2', 'spearman_rho': 'rho'})
+    kw = pd.read_csv(stats/'data/kruskal_wallis.csv')
+    kw = kw.loc[kw.variable.ne('doy')].head(10).copy()
+    kw['h_statistic'] = kw.h_statistic.round().astype(int)
+    kw['p_bh'] = kw.p_bh.map(lambda p: '< 0,001' if p < .001 else f'{p:.3f}'.replace('.', ','))
+    tables['KRUSKAL'] = kw[['variable', 'h_statistic', 'epsilon_squared', 'effect_size', 'p_bh']].rename(
+        columns={'variable': 'Variable', 'h_statistic': 'H', 'epsilon_squared': 'ε²',
+                 'effect_size': 'Effet', 'p_bh': 'p BH'})
     folds = pd.read_csv(stats/'models/friedman_folds_ap.csv')
     folds['fold'] = folds.fold.str.replace('pli_', 'Pli ')
     tables['FRIEDMAN'] = folds.rename(columns={'fold': 'Pli'})
@@ -156,7 +215,7 @@ def verify_pdf(pdf):
 
 def build():
     docs = ROOT/'docs'
-    source = (docs/'Rapport_MiniProject.md').read_text()
+    source = SOURCE.read_text()
     for image in re.findall(r'!\[[^\]]*\]\(([^)]+)\)', source):
         if not (ROOT / image).is_file():
             raise FileNotFoundError(f'Illustration absente du rapport : {image}')
@@ -168,15 +227,14 @@ def build():
         expanded = Path(folder)/'report.md'
         if engine == 'weasyprint':
             source = source.replace(r'\newpage', '<div style="break-after:page"></div>')
-            html = subprocess.run(['pandoc','--from=markdown','--to=html5','--standalone',
+            html = subprocess.run([pandoc_binary(),'--from=markdown','--to=html5','--standalone',
                                    '--mathml', '--toc', '--toc-depth=2', '--number-sections',
                                    '--css', 'docs/rapport.css'], input=source, text=True, capture_output=True, check=True)
             from weasyprint import HTML
-            HTML(string=html.stdout, base_url=str(ROOT)+'/').write_pdf(
-                docs/'Rapport_MiniProject.pdf')
+            HTML(string=html.stdout, base_url=str(ROOT)+'/').write_pdf(OUTPUT)
             return
         expanded.write_text(source,encoding='utf-8')
-        subprocess.run(['pandoc',str(expanded),'--pdf-engine='+os.environ.get('PANDOC_PDF_ENGINE','xelatex'),'-o',str(docs/'Rapport_MiniProject.pdf')],
+        subprocess.run([pandoc_binary(),str(expanded),'--pdf-engine='+os.environ.get('PANDOC_PDF_ENGINE','xelatex'),'-o',str(OUTPUT)],
                        cwd=ROOT, check=True)
 
 
@@ -184,6 +242,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--verify', action='store_true', help='Vérifier le PDF existant avec pdftotext.')
     if parser.parse_args().verify:
-        verify_pdf(ROOT / 'docs/Rapport_MiniProject.pdf')
+        verify_pdf(OUTPUT)
     else:
         build()

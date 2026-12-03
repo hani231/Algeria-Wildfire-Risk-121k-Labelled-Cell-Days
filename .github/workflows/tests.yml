@@ -42,15 +42,18 @@ jobs:
       - run: python -m pip install pytest-timeout==2.4.0
       - name: Tester les fonctions du projet
         shell: bash
+        timeout-minutes: 12
         run: |
           set -o pipefail
           log="$RUNNER_TEMP/atlas-pytest.log"
           # faulthandler écrit la pile de tous les fils sans avoir besoin du GIL. La sortie va dans
           # un fichier (pas de tube) : un processus enfant resté ouvert ne peut plus bloquer l'étape.
           status=0
-          timeout -k 20 540 python -u -m pytest tests -vv -x --timeout=90 --timeout-method=thread \
+          timeout -k 20 540 python -u -m pytest tests -v -x --timeout=90 --timeout-method=thread \
               -o faulthandler_timeout=120 > "$log" 2>&1 || status=$?
-          cat "$log"
+          # Ne jamais recopier le journal entier : une seule ligne géante (identifiant de
+          # paramètre) suffit à bloquer le traitement des logs GitHub.
+          tail -n 300 "$log" | cut -c1-1000
           if [[ $status -ne 0 ]]; then
             [[ $status -eq 124 || $status -eq 137 ]] && echo "::error::pytest interrompu après 540 s"
             last_test=$(awk '/^tests\// {name=$1} END {print name}' "$log")
@@ -58,3 +61,11 @@ jobs:
             awk '/^E +/ || /^  File / {print "::warning::" $0}' "$log" | tail -15
             exit 1
           fi
+      - name: Publier le journal pytest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-${{ matrix.os }}
+          path: ${{ runner.temp }}/atlas-pytest.log
+          if-no-files-found: ignore
+          retention-days: 3

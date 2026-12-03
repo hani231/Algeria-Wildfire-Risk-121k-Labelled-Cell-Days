@@ -12,7 +12,7 @@ from src.explainability.shap_backend import make_explainer, sample_background
 from src.models import CONFIG
 from src.siad03_extensions.data import load_development
 from src.ui.optimisation_page import kfold_pipelines
-from src.ui.services import ARTIFACTS, _load_pipeline, pipeline, training
+from src.ui.services import ARTIFACTS, _load_pipeline, artifact_stamp, pipeline, training
 
 
 # Pyplot et les fonctions de tracé SHAP partagent une figure courante au sein du processus.
@@ -82,7 +82,7 @@ def explainability():
     name = st.selectbox('Pipeline', names, index=names.index('DecisionTree') if 'DecisionTree' in names else 0,
                         key='shap_model')
     n_rows = st.selectbox('Observations expliquées', (25, 50, 100), index=0, key='shap_rows')
-    summary = shap_summary(name, n_rows, ARTIFACTS[name].stat().st_mtime_ns)
+    summary = shap_summary(name, n_rows, artifact_stamp(ARTIFACTS[name]))
     values, features = summary['values'], summary['features']
     frame = pd.DataFrame(summary['data'], columns=features)
     left, right = st.columns(2)
@@ -110,7 +110,7 @@ def explainability():
     model_name, threshold, items = signature
     try:
         path = ARTIFACTS.get(model_name) or kfold_pipelines()[model_name][0]
-        row = shap_row(model_name, tuple(items), path.stat().st_mtime_ns)
+        row = shap_row(model_name, tuple(items), artifact_stamp(path))
     except (KeyError, ValueError) as error:
         st.error(f'Impossible d’expliquer cette observation. {error}')
         return

@@ -2,7 +2,7 @@
 
 Mini-projet de fouille de données (parcours A : classification supervisée). Six classifieurs du cours sont comparés pour distinguer les cellules-jours avec et sans détection satellitaire d’incendie, puis exposés dans une application Streamlit.
 
-[Rapport PDF](docs/Rapport_MiniProject.pdf) · [Source éditable](docs/Rapport_MiniProject.md) · [Guide de l’interface](docs/INTERFACE.md) · [Conformité au cahier des charges](docs/MATRICE_CONFORMITE.csv) · [Notebooks](notebooks/)
+[Rapport PDF](docs/Rapport_Projet.pdf) · [Source éditable](docs/Rapport_Projet.md) · [Guide de l’interface](docs/INTERFACE.md) · [Conformité au cahier des charges](docs/MATRICE_CONFORMITE.csv) · [Notebooks](notebooks/)
 
 ## 1. Présentation, objectifs et données
 
@@ -48,6 +48,7 @@ Sous Windows, définir `$env:PYTHONUTF8 = "1"` avant les commandes. Versions tes
 ```bash
 python -m src.statistical_tests data   --output results/local_runs/stats_data
 python -m src.optimisation             --output results/local_runs/kfold   # ≈ 1 h 30 sur 4 cœurs
+python -m src.boosting_benchmark        --output results/local_runs/boosting  # XGBoost et AdaBoost, ≈ 4 min
 python -m src.statistical_tests models --output results/local_runs/stats_models --lot results/local_runs/kfold
 python -m src.optimisation_figures                                          # figures/optimisation/
 PANDOC_PDF_ENGINE=weasyprint python -m src.build_report                     # rapport (Pandoc + weasyprint==70.0)
@@ -72,7 +73,7 @@ Conformément à la règle d’anonymat, seuls les codes étudiants figurent ici
 | Membre | Responsabilités |
 |---|---|
 | SIAD03 | Audit et nettoyage, EDA, tests statistiques, Zero-R et Naïve Bayes, application Streamlit, intégration du benchmark ; optimisation K-Fold des six modèles, notebooks 02–03, rapport et README (branche `feature/major-project-improvements`, avec assistance de développement). |
-| IASD17 | Arbre de décision historique (d8d06a9) ; tranches de score, studio par lot et page SHAP globale et individuelle (4bea315 à 56c9285). [Contribution](docs/CONTRIBUTION_IASD17.md) |
+| IASD17 | Arbre de décision historique (d8d06a9) ; tranches de score, studio par lot et page SHAP globale et individuelle (4bea315 à 56c9285) ; benchmark complémentaire XGBoost/AdaBoost avec `ColumnTransformer` (branche `feature/iasd17-boosting`, décembre 2026). [Contribution](docs/CONTRIBUTION_IASD17.md) |
 | Responsable du dépôt collectif (code à confirmer) | Dépôt, cadrage initial et lot K-NN/ACP (39531eb : deux notebooks, résumé, quatre objets scikit-learn 1.9.0). |
 
 **Matrice des contributions** (● responsable principal, ○ contribution ; établie à partir des fichiers modifiés dans l’historique Git).
@@ -131,6 +132,10 @@ Corrections de Benjamini–Hochberg ou Holm par famille. Les cellules-jours vois
 
 ![Courbes ROC et précision-rappel 2024 des six modèles optimisés](figures/optimisation/roc_pr_2024.png)
 
+### Benchmark complémentaire XGBoost et AdaBoost
+
+Deux familles de boosting complètent le comparatif, avec des pipelines hermétiques : un `ColumnTransformer` ajusté dans chaque pli chronologique apprend l'imputation médiane puis la standardisation des 24 mesures, sans jamais exposer 2024 au réglage. Quatre réglages par famille sont sélectionnés par F1 moyen sur les plis 2019–2023. Sur la validation 2024 au seuil 0,50 : **XGBoost** F1 0,122 · AP 0,108 · ROC-AUC 0,619 ; **AdaBoost** F1 0,128 · AP 0,101 · ROC-AUC 0,615. Le lot est publié dans [`results/boosting/`](results/boosting/benchmark/), affiché dans Model Arena (courbes ROC et précision-rappel, matrice de confusion normalisée) et expliqué par SHAP en stratégie permutation. Le test 2025 n'est pas ouvert.
+
 ### Interprétation du modèle gelé (validation 2024)
 
 L’importance par permutation (baisse d’AP 2024, 5 répétitions) place pour le SVM la température moyenne en tête (0,024), devant le vent moyen, le DC, le VPD maximal et le jour de l’année (≈ 0,011–0,013). Un arbre de profondeur 3 donne des règles lisibles : la part de détections du train passe de 2,3 % (FWI ≤ 13,5 et VPD ≤ 1,3 kPa) à 46,8 % (FWI > 30,7, DC > 535, NDVI > 0,3) ; son AP 2024 (0,093) reste inférieure à celle du SVM (0,112). Détails : [`results/interpretation/`](results/interpretation/), `python -m src.interpretation --output …`.
@@ -164,7 +169,7 @@ python -m src.feature_comparison --output results/local_runs/benchmark/ablation_
 python -m src.development_profiles --output results/local_runs/profils
 ```
 
-Pour examiner le test final, lire le [résultat déjà publié](results/test_final/result.json). Les tests automatiques vérifient sa cohérence avec les prédictions archivées. Pour reconstruire le PDF dans une copie de travail, lancer `PANDOC_PDF_ENGINE=weasyprint python -m src.build_report` (page de garde, sommaire et chapitres numérotés), puis `python -m src.build_report --verify` pour comparer les 21 tableaux au PDF. Sans cette variable, Pandoc utilise XeLaTeX. Le gabarit Markdown accepte des tableaux injectés depuis les CSV et la figure ROC/PR est régénérée à partir des scores. Les versions du lot et les temps sont inclus dans le manifeste et les CSV. L’installation locale de l’app se limite aux dépendances Python.
+Pour examiner le test final, lire le [résultat déjà publié](results/test_final/result.json). Les tests automatiques vérifient sa cohérence avec les prédictions archivées. Pour reconstruire le PDF dans une copie de travail, lancer `PANDOC_PDF_ENGINE=weasyprint python -m src.build_report` (page de garde, sommaire et chapitres numérotés), puis `python -m src.build_report --verify` pour comparer les 26 tableaux au PDF. Sans cette variable, Pandoc utilise XeLaTeX. Le gabarit Markdown accepte des tableaux injectés depuis les CSV et la figure ROC/PR est régénérée à partir des scores. Les versions du lot et les temps sont inclus dans le manifeste et les CSV. L’installation locale de l’app se limite aux dépendances Python.
 
 ### Expériences complémentaires et vérification
 
@@ -186,6 +191,7 @@ Le brut unique est `data/raw/dataset.csv`. Le notebook 01 exécute le nettoyage 
 | src/app.py, src/ui/, src/eda_view.py | Sept espaces Streamlit et services |
 | notebooks/, src/siad03_nb/, src/siad03_extensions/ | Lots de développement historiques et analyses complémentaires |
 | results/benchmark_final/, results/test_final/ | Lots actifs des six modèles et décision gelée |
+| results/boosting/ | Benchmark complémentaire XGBoost et AdaBoost (`ColumnTransformer`, validation 2024) |
 | models/, results/protocole_propose.json | Pipelines et paramètres historiques conservés pour traçabilité |
 
 Le plan de démarrage est conservé dans une version publique anonymisée. Les contributions se vérifient par commit. Les documents des premiers lots décrivent leur état à la date de rédaction. [Plan initial](docs/Plan_initial_equipe.pdf)
@@ -210,7 +216,7 @@ Le benchmark actif conserve ses 24 entrées, ses validations chronologiques et l
 python -m src.kfold_diagnostic --output results/local_runs/diagnostic_kfold
 ```
 
-L’auteur du lot secondaire a ajouté les notebooks 04_knn et acp, le résumé K-NN et quatre objets sérialisés avec scikit-learn 1.9.0. Ces notebooks emploient 25 entrées dont ndvi_normal. Leur reproduction se fait dans un environnement distinct de celui de Wildfire Atlas (1.8.0). Avec 12 composantes et 2 001 voisins, leur Average Precision sur 2024 est 0,105225. Le registre de l’application continue de charger les pipelines du benchmark publié. [Audit des douze critères, vérifications et proposition au responsable](docs/AUDIT_REEVALUATION.md) · [Rapport collectif](docs/Rapport_MiniProject.pdf)
+L’auteur du lot secondaire a ajouté les notebooks 04_knn et acp, le résumé K-NN et quatre objets sérialisés avec scikit-learn 1.9.0. Ces notebooks emploient 25 entrées dont ndvi_normal. Leur reproduction se fait dans un environnement distinct de celui de Wildfire Atlas (1.8.0). Avec 12 composantes et 2 001 voisins, leur Average Precision sur 2024 est 0,105225. Le registre de l’application continue de charger les pipelines du benchmark publié. [Audit des douze critères, vérifications et proposition au responsable](docs/AUDIT_REEVALUATION.md) · [Rapport collectif](docs/Rapport_Projet.pdf)
 
 ### Reproduire le diagnostic des alertes
 

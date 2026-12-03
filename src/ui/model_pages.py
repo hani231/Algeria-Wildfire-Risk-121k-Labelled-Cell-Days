@@ -5,7 +5,7 @@ import streamlit as st
 from src.ui.batch import batch_panel
 from src.explainability.alert_levels import alert_badge
 from src.ui.curves import curves
-from src.ui.services import (BENCH, BATCHES, decision, ROOT, ARTIFACTS, comparison, input_summary, pipeline,
+from src.ui.services import (BENCH, BATCHES, decision, ROOT, ARTIFACTS, artifact_stamp, comparison, input_summary, pipeline,
                              classify, _load_pipeline)
 from src.optimisation import LOT
 from src.ui.optimisation_page import kfold_pipelines, optimisation
@@ -20,6 +20,8 @@ DESCRIPTIONS = {
     'DecisionTree': 'Sépare les observations par une suite de seuils.',
     'LogisticRegression': 'Combine les variables par une somme pondérée.',
     'HistGradientBoosting': 'Additionne les corrections successives de petits arbres.',
+    'XGBoost': 'Booste des arbres par gradient, après imputation et standardisation apprises.',
+    'AdaBoost': 'Combine séquentiellement des arbres courts en repondérant les erreurs.',
 }
 
 
@@ -80,9 +82,13 @@ def models():
                    f"Expérience historique · F1 = {legacy.f1:.6f} (7 réglages). "
                    "Le classement utilise le lot reproductible sélectionné sur les plis d’entraînement.")
     row = table.loc[name]
-    matrix = pd.DataFrame([[row.tn,row.fp],[row.fn,row.tp]], dtype=int,
+    counts = pd.DataFrame([[row.tn,row.fp],[row.fn,row.tp]], dtype=int,
                           index=['Réel 0','Réel 1'], columns=['Prédit 0','Prédit 1'])
-    st.table(matrix)
+    st.table(counts)
+    normalized = counts.div(counts.sum(axis=1), axis=0)
+    st.dataframe(normalized.round(3), width='stretch')
+    st.caption('Matrice normalisée par ligne : part des décisions prises pour chaque classe réelle '
+               '(rappel en ligne 1, spécificité en ligne 0).')
     st.caption(f'{int(row.fp):,} faux positifs : une détection annoncée sur un jour étiqueté 0. '
                f'{int(row.fn):,} faux négatifs : une détection manquée. '
                'Un rappel élevé réduit la part de détections manquées. Le F1 ignore les coûts opérationnels.')
@@ -180,7 +186,7 @@ def prediction():
                         format_func=lambda n: f'{n} (décision gelée, recommandé)' if n == frozen else n)
     if name in tuned:
         path, threshold = tuned[name]
-        model = _load_pipeline(path, path.stat().st_mtime_ns)
+        model = _load_pipeline(path, artifact_stamp(path))
         st.caption(f"Seuil de classification : {threshold:.2f}, fixé sur la validation 2024 "
                    "(F1 maximal) pour ce pipeline optimisé par K-Fold.")
     else:

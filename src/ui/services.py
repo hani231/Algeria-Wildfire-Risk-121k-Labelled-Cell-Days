@@ -5,7 +5,7 @@ from pickle import UnpicklingError
 from sklearn.exceptions import InconsistentVersionWarning
 from src.models import CONFIG, LOT, MANDATORY
 from src.data_quality import coherence_counts
-import joblib
+from src.model_artifacts import artifact_stamp, load_pipeline
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -13,8 +13,10 @@ from src.siad03_extensions.data import ROOT, load_development
 from src.siad03_nb.contract import validate_protocol
 
 BENCH = ROOT / 'results/siad03_extensions/benchmark'
+BOOST = ROOT / 'results/boosting/benchmark'
 BATCHES = {name: LOT for name in ('GaussianNB', *MANDATORY)}
 BATCHES.update({name: BENCH for name in ('LogisticRegression', 'HistGradientBoosting')})
+BATCHES.update({name: BOOST for name in ('XGBoost', 'AdaBoost')})
 ARTIFACTS = {name: folder/(name + '.joblib') for name, folder in BATCHES.items()}
 
 
@@ -38,7 +40,7 @@ def comparison():
 
 def pipeline(name):
     path = ARTIFACTS[name]
-    return _load_pipeline(path, path.stat().st_mtime_ns)
+    return _load_pipeline(path, artifact_stamp(path))
 
 
 @st.cache_resource(show_spinner='Lecture du pipeline sauvegardé…')
@@ -46,8 +48,10 @@ def _load_pipeline(path, modified):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('error', InconsistentVersionWarning)
-            model = joblib.load(path)
+            model = load_pipeline(path)
     except (InconsistentVersionWarning, EOFError, UnpicklingError, ImportError, AttributeError, KeyError) as error:
+        raise ValueError(f'Artefact incompatible ou illisible ({path.name}) : {error}') from error
+    except Exception as error:  # erreur native XGBoost lors du chargement du JSON
         raise ValueError(f'Artefact incompatible ou illisible ({path.name}) : {error}') from error
     protocol = validate_protocol(json.loads(CONFIG.read_text()))
     if list(getattr(model, 'feature_names_in_', [])) != protocol['features']:
