@@ -12,6 +12,9 @@ import pandas as pd
 from src.models import LOT
 from src.siad03_extensions.data import ROOT
 
+SOURCE = ROOT / 'docs/Rapport_Projet.md'
+OUTPUT = ROOT / 'docs/Rapport_Projet.pdf'
+
 
 def format_value(value):
     return f'{value:.3f}'.replace('.', ',') if isinstance(value, float) else str(value)
@@ -156,7 +159,7 @@ def verify_pdf(pdf):
 
 def build():
     docs = ROOT/'docs'
-    source = (docs/'Rapport_MiniProject.md').read_text()
+    source = SOURCE.read_text()
     for image in re.findall(r'!\[[^\]]*\]\(([^)]+)\)', source):
         if not (ROOT / image).is_file():
             raise FileNotFoundError(f'Illustration absente du rapport : {image}')
@@ -172,11 +175,10 @@ def build():
                                    '--mathml', '--toc', '--toc-depth=2', '--number-sections',
                                    '--css', 'docs/rapport.css'], input=source, text=True, capture_output=True, check=True)
             from weasyprint import HTML
-            HTML(string=html.stdout, base_url=str(ROOT)+'/').write_pdf(
-                docs/'Rapport_MiniProject.pdf')
+            HTML(string=html.stdout, base_url=str(ROOT)+'/').write_pdf(OUTPUT)
             return
         expanded.write_text(source,encoding='utf-8')
-        subprocess.run(['pandoc',str(expanded),'--pdf-engine='+os.environ.get('PANDOC_PDF_ENGINE','xelatex'),'-o',str(docs/'Rapport_MiniProject.pdf')],
+        subprocess.run(['pandoc',str(expanded),'--pdf-engine='+os.environ.get('PANDOC_PDF_ENGINE','xelatex'),'-o',str(OUTPUT)],
                        cwd=ROOT, check=True)
 
 
@@ -184,6 +186,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--verify', action='store_true', help='Vérifier le PDF existant avec pdftotext.')
     if parser.parse_args().verify:
-        verify_pdf(ROOT / 'docs/Rapport_MiniProject.pdf')
+        verify_pdf(OUTPUT)
     else:
         build()
