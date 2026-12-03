@@ -82,9 +82,13 @@ def models():
                    f"Expérience historique · F1 = {legacy.f1:.6f} (7 réglages). "
                    "Le classement utilise le lot reproductible sélectionné sur les plis d’entraînement.")
     row = table.loc[name]
-    matrix = pd.DataFrame([[row.tn,row.fp],[row.fn,row.tp]], dtype=int,
+    counts = pd.DataFrame([[row.tn,row.fp],[row.fn,row.tp]], dtype=int,
                           index=['Réel 0','Réel 1'], columns=['Prédit 0','Prédit 1'])
-    st.table(matrix)
+    st.table(counts)
+    normalized = counts.div(counts.sum(axis=1), axis=0)
+    st.dataframe(normalized.round(3), width='stretch')
+    st.caption('Matrice normalisée par ligne : part des décisions prises pour chaque classe réelle '
+               '(rappel en ligne 1, spécificité en ligne 0).')
     st.caption(f'{int(row.fp):,} faux positifs : une détection annoncée sur un jour étiqueté 0. '
                f'{int(row.fn):,} faux négatifs : une détection manquée. '
                'Un rappel élevé réduit la part de détections manquées. Le F1 ignore les coûts opérationnels.')
