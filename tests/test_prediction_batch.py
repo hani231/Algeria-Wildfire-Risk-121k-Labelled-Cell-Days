@@ -24,7 +24,10 @@ def test_matches_single_prediction(name, summary):
 
 @pytest.mark.parametrize('payload', [b'', b'x,y\n', b'x,x\n1,2', b'x,label\n1,0',
                                      b'x,y\n1,2,3', b'x,y\n"1,2', b'\xff',
-                                     b'a' * (MAX_BYTES + 1), b'x,y\n' + b'1,2\n' * (MAX_ROWS + 1)])
+                                     b'a' * (MAX_BYTES + 1), b'x,y\n' + b'1,2\n' * (MAX_ROWS + 1)],
+                         ids=['empty', 'header_only', 'duplicate_column', 'label_column',
+                              'extra_column', 'unclosed_quote', 'invalid_utf8',
+                              'too_large', 'too_many_rows'])
 def test_invalid_file(payload):
     with pytest.raises(ValueError):
         read_batch(payload, ['x', 'y'])
