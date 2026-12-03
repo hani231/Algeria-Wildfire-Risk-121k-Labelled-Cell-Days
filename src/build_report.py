@@ -37,6 +37,42 @@ $body
 \end{center}""").substitute(align='l'+'r'*(len(frame.columns)-1), body=body)
 
 
+def boosting_tables():
+    """Tableaux du lot complémentaire XGBoost/AdaBoost (validation 2024)."""
+    lot = ROOT/'results/boosting/benchmark'
+    metrics = pd.read_csv(lot/'metrics.csv').set_index('model')
+    summary = json.loads((lot/'search_summary.json').read_text())
+    rows = []
+    for name in ('XGBoost', 'AdaBoost'):
+        cv = pd.read_csv(lot/f'{name}_cv.csv')
+        best = cv.loc[cv.mean_test_f1.idxmax()]
+        params = summary[name]['best_params']
+        rows.append({'Modèle': name,
+                     'Taux': params['classifieur__learning_rate'],
+                     'Profondeur': params.get('classifieur__max_depth', '—'),
+                     'Arbres': params['classifieur__n_estimators'],
+                     'F1 CV': best.mean_test_f1,
+                     'AP CV': best.mean_test_average_precision,
+                     'ROC-AUC CV': best.mean_test_roc_auc})
+    core = metrics.rename_axis('Modèle').reset_index()
+    columns = {'accuracy': 'Acc.', 'precision': 'Préc.', 'recall': 'Rappel', 'f1': 'F1',
+               'roc_auc': 'ROC', 'average_precision': 'AP', 'brier': 'Brier'}
+    normalized = []
+    for _, row in core.iterrows():
+        total0, total1 = row.tn + row.fp, row.fn + row.tp
+        normalized.append({'Modèle': row['Modèle'], 'Classe réelle': 0,
+                           'Prédit 0 (%)': 100*row.tn/total0, 'Prédit 1 (%)': 100*row.fp/total0})
+        normalized.append({'Modèle': row['Modèle'], 'Classe réelle': 1,
+                           'Prédit 0 (%)': 100*row.fn/total1, 'Prédit 1 (%)': 100*row.tp/total1})
+    return {
+        'BOOST_CV': pd.DataFrame(rows),
+        'BOOST_SCORES': core[['Modèle', *columns]].rename(columns=columns),
+        'BOOST_CONFUSIONS': core[['Modèle', 'tn', 'fp', 'fn', 'tp']].rename(
+            columns={'tn': 'VN', 'fp': 'FP', 'fn': 'FN', 'tp': 'VP'}),
+        'BOOST_NORMALISEES': pd.DataFrame(normalized),
+    }
+
+
 def published_tables():
     metrics = pd.read_csv(LOT/'metrics.csv').set_index('model')
     final = json.loads((ROOT/'results/test_final/result.json').read_text())
@@ -70,7 +106,7 @@ def published_tables():
         effects = pd.read_csv(ROOT/f'results/audit_siad03/statistiques_{suffix}.csv').set_index('variable')
         statistics.append({'Appariement': pairing, 'Température maximale (°C)': effects.at['temp_max', 'ecart_annuel_moyen'],
                            'Humidité moyenne (points)': effects.at['rh_mean', 'ecart_annuel_moyen']})
-    return {**kfold_tables(),
+    return {**kfold_tables(), **boosting_tables(),
         'APPARIEMENTS': pd.DataFrame(statistics),
         'TEMPERATURE': temperature.rename(columns={'stratum': 'Intervalle (°C)', 'n': 'Cellules-jours',
                                                    'tp': 'VP', 'fp': 'FP', 'fn': 'FN', 'tn': 'VN'}),
@@ -129,6 +165,13 @@ def kfold_tables():
                  'min_expected': 'Effectif attendu min.'})
     tables['SPEARMAN'] = pd.read_csv(stats/'data/spearman_redundant_pairs.csv').rename(
         columns={'variable_1': 'Variable 1', 'variable_2': 'Variable 2', 'spearman_rho': 'rho'})
+    kw = pd.read_csv(stats/'data/kruskal_wallis.csv')
+    kw = kw.loc[kw.variable.ne('doy')].head(10).copy()
+    kw['h_statistic'] = kw.h_statistic.round().astype(int)
+    kw['p_bh'] = kw.p_bh.map(lambda p: '< 0,001' if p < .001 else f'{p:.3f}'.replace('.', ','))
+    tables['KRUSKAL'] = kw[['variable', 'h_statistic', 'epsilon_squared', 'effect_size', 'p_bh']].rename(
+        columns={'variable': 'Variable', 'h_statistic': 'H', 'epsilon_squared': 'ε²',
+                 'effect_size': 'Effet', 'p_bh': 'p BH'})
     folds = pd.read_csv(stats/'models/friedman_folds_ap.csv')
     folds['fold'] = folds.fold.str.replace('pli_', 'Pli ')
     tables['FRIEDMAN'] = folds.rename(columns={'fold': 'Pli'})

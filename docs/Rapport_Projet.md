@@ -1,8 +1,8 @@
 ---
 title: "Wildfire Atlas"
 subtitle: "Classification rétrospective des détections en Algérie et dans les cellules voisines"
-author: "Équipe SIAD03 · IASD17 · responsable du dépôt collectif (code à confirmer)"
-date: "Mini-projet de fouille de données · 1er décembre 2026"
+author: "Équipe PROJ-IASD12 · IASD17 · SIAD03"
+date: "Mini-projet de fouille de données · 3 décembre 2026"
 geometry: "a4paper,margin=21mm"
 fontsize: 11pt
 colorlinks: true
@@ -10,17 +10,21 @@ lang: fr
 toc-title: "Table des matières"
 ---
 
+> **Version du 3 décembre 2026.** Ce rapport répond au retour pédagogique du 23 novembre 2026. Il est déposé sous le nom demandé `docs/Rapport_Projet.pdf`, intègre le benchmark XGBoost/AdaBoost avec `ColumnTransformer`, la matrice de confusion normalisée et la courbe précision-rappel, et ajoute le test de Kruskal–Wallis.
+
 # Introduction
 
 ## Résumé et question de recherche
 
 Peut-on distinguer les cellules-jours avec détection satellitaire à partir de la météo, de la végétation et de la saison ? La cible vaut 1 lorsqu’une détection répond aux critères du producteur. Les négatifs sont échantillonnés. La proportion de jours positifs dans le tableau dépend de ce plan de collecte.
 
-Notre comparaison porte sur six familles de classifieurs. Une première étude a utilisé cinq plis chronologiques et des grilles réduites ; sa règle gelée retrouve 900 des 1 122 détections de 2025 avec 4 814 faux positifs. Une seconde étude, présentée à partir du chapitre « Optimisation K-Fold », optimise systématiquement les six modèles par GridSearchCV ou RandomizedSearchCV avec K-Fold à cinq plis (1 860 ajustements), les compare avant et après réglage, puis gèle sur 2024 un SVM polynomial au seuil 0,20. Ouvert une seule fois après ce gel, le test 2025 donne une précision de 17,3 %, un rappel de 69,2 %, un F1 de 0,277, une ROC-AUC de 0,632 et une Average Precision de 0,187, avec 3 708 faux positifs. Le gain sur la première règle est réel mais modeste. Quatre familles de tests statistiques (Shapiro–Wilk, Mann–Whitney, khi-deux, Spearman) et deux comparaisons de modèles (Friedman, McNemar) complètent l’analyse. La météo de la journée limite l’usage prospectif.
+Notre comparaison porte sur six familles de classifieurs. Une première étude a utilisé cinq plis chronologiques et des grilles réduites ; sa règle gelée retrouve 900 des 1 122 détections de 2025 avec 4 814 faux positifs. Une seconde étude, présentée à partir du chapitre « Optimisation K-Fold », optimise systématiquement les six modèles par GridSearchCV ou RandomizedSearchCV avec K-Fold à cinq plis (1 860 ajustements), les compare avant et après réglage, puis gèle sur 2024 un SVM polynomial au seuil 0,20. Ouvert une seule fois après ce gel, le test 2025 donne une précision de 17,3 %, un rappel de 69,2 %, un F1 de 0,277, une ROC-AUC de 0,632 et une Average Precision de 0,187, avec 3 708 faux positifs. Le gain sur la première règle est réel mais modeste. Cinq familles de tests statistiques (Shapiro–Wilk, Mann–Whitney, khi-deux, Kruskal–Wallis, Spearman) et deux comparaisons de modèles (Friedman, McNemar) complètent l’analyse. Un benchmark complémentaire évalue XGBoost et AdaBoost dans des pipelines hermétiques à `ColumnTransformer`, avec matrice de confusion normalisée et courbe précision-rappel ; il ne modifie pas la décision gelée. La météo de la journée limite l’usage prospectif.
 
 ## Plan du rapport
 
-Le chapitre 2 décrit les données, leur nettoyage et les tests statistiques réalisés sur le train 2012–2023. Le chapitre 3 rappelle la théorie des six classifieurs et des métriques. Le chapitre 4 présente une première étude par validation chronologique, puis le chapitre 5 l’optimisation systématique par K-Fold (K = 5) et l’évaluation multicritère sur 2024. Le chapitre 6 rapporte le test unique sur 2025 après le gel de la décision. Le chapitre 7 interprète les modèles, le chapitre 8 décrit l’application et les contributions, et le chapitre 9 conclut.
+Le chapitre 2 décrit les données, leur nettoyage et les tests statistiques réalisés sur le train 2012–2023. Le chapitre 3 rappelle la théorie des six classifieurs, du boosting et des métriques. Le chapitre 4 présente une première étude par validation chronologique, puis le chapitre 5 l’optimisation systématique par K-Fold (K = 5) et l’évaluation multicritère sur 2024. Le chapitre 6 rapporte le test unique sur 2025 après le gel de la décision. Le chapitre 7 présente le benchmark complémentaire XGBoost et AdaBoost. Le chapitre 8 interprète les modèles, le chapitre 9 décrit l’application et les contributions, et le chapitre 10 conclut.
+
+**Réponse au retour du 23 novembre 2026.** Les recommandations sont traitées aux endroits suivants : pipeline hermétique et `ColumnTransformer` (chapitre 3 et chapitre 7) ; XGBoost/AdaBoost, matrice de confusion normalisée et courbe précision-rappel (chapitre 7) ; quatre volets analytiques de l’interface (chapitre 9) ; test de Kruskal–Wallis (section « Tests statistiques complémentaires », chapitre 2) ; rapport PDF de 15 à 30 pages déposé dans `docs/Rapport_Projet.pdf` (ce document).
 
 **Règles du protocole.** La cible est `label`. Les années 2012–2023 servent à l’apprentissage, 2024 à la sélection et 2025 au test final. Les colonnes `split`, `sample_kind`, `n_detections` et `max_frp` décrivent la détection elle-même et sont exclues des prédicteurs. Tout prétraitement est appris dans les plis d’apprentissage, et aucun choix ne s’appuie sur 2025.
 
@@ -89,6 +93,12 @@ Les effets les plus nets concernent le déficit de pression de vapeur, FFMC, FWI
 
 La part de détections passe de 11,5 % en juin à 46,0 % en août, et de 9,5 % dans le premier quartile de FWI à 40,9 % dans le dernier. Ces taux décrivent l’échantillon apparié du producteur, pas un risque absolu.
 
+**Kruskal–Wallis sur les mois.** Le test de Kruskal–Wallis généralise Mann–Whitney à k > 2 groupes indépendants. Nous comparons la distribution de chaque prédicteur entre les cinq mois de la saison (juin à octobre). H0 : les distributions sont identiques dans les cinq mois. La statistique H suit approximativement un khi-deux à k − 1 degrés de liberté ; la taille d’effet ε² = H/(n − 1) est interprétée avec les repères 0,01 (négligeable), 0,06 (faible), 0,14 (moyen) et au-delà (fort). Les p-values sont corrigées par Benjamini–Hochberg sur les 24 variables. Le jour de l’année, mécaniquement lié au mois, est le plus fort (ε² = 0,959) et n’est pas interprété.
+
+{{KRUSKAL}}
+
+Les écarts mensuels sont forts pour DC (ε² = 0,520), la variation du NDVI sur 32 jours (0,498), la température maximale sur 7 jours (0,458), DMC (0,443) et la température moyenne (0,433) ; le vent moyen (non affiché) reste négligeable (0,008). Cette hétérogénéité saisonnière justifie de valider sur une année entière plutôt que sur des lignes mélangées.
+
 **Corrélations de Spearman.** La corrélation de rang capte les relations monotones non linéaires et résiste aux extrêmes. Dix paires dépassent |ρ| = 0,9 :
 
 {{SPEARMAN}}
@@ -117,6 +127,12 @@ Cette section rappelle, pour chaque algorithme du cours, la règle de décision 
 **Naïve Bayes.** La règle de Bayes donne P(c | x) ∝ P(c)·Π<sub>j</sub> P(x<sub>j</sub> | c) sous l’hypothèse d’indépendance conditionnelle des variables. GaussianNB modélise P(x<sub>j</sub> | c) par une loi normale ; `var_smoothing` ajoute une fraction de la plus grande variance pour stabiliser le calcul. CategoricalNB, appliqué aux variables discrétisées par quantiles, estime P(x<sub>j</sub> = v | c) = (N<sub>c,v</sub> + α)/(N<sub>c</sub> + α·m<sub>j</sub>) : α = 1 correspond au lissage de Laplace, qui évite une probabilité nulle pour une catégorie absente d’une classe. Les fortes corrélations de Spearman entre variables météo (section « Tests statistiques ») violent l’hypothèse d’indépendance : le classement reste exploitable mais les probabilités sont souvent trop extrêmes.
 
 **Machines à vecteurs de support.** Le SVM cherche l’hyperplan de marge maximale : min ½‖w‖² + C·Σ<sub>i</sub> ξ<sub>i</sub> sous y<sub>i</sub>(wᵀφ(x<sub>i</sub>) + b) ≥ 1 − ξ<sub>i</sub>. C arbitre entre largeur de marge et erreurs d’apprentissage. Le noyau k(x, z) = φ(x)ᵀφ(z) rend la frontière non linéaire : linéaire xᵀz, RBF exp(−γ‖x − z‖²), polynomial (γ·xᵀz + r)<sup>d</sup>. Un γ élevé restreint l’influence de chaque vecteur de support et rend la frontière plus irrégulière. Les scores de marge sont convertis en probabilités par la calibration de Platt, apprise par validation croisée interne au train.
+
+**XGBoost.** Le boosting de gradient construit une somme additive de petits arbres F<sub>M</sub>(x) = Σ<sub>m=1</sub><sup>M</sup> η·f<sub>m</sub>(x), où chaque nouvel arbre ajuste le gradient négatif de la perte logistique sur les résidus des arbres précédents. Le taux d’apprentissage η contrôle la contribution de chaque arbre, la profondeur limite les interactions et le nombre d’arbres règle la capacité. La régularisation L1/L2, le sous-échantillonnage des lignes et des colonnes et la pénalité des feuilles réduisent le surapprentissage. La probabilité prédite est σ(F<sub>M</sub>(x)). XGBoost est retenu ici comme représentant du boosting de gradient, avec une grille volontairement réduite.
+
+**AdaBoost.** AdaBoost combine des classifieurs faibles h<sub>m</sub> en repondérant les observations mal classées : w<sub>i</sub> ← w<sub>i</sub>·exp(α<sub>m</sub>·1[y<sub>i</sub> ≠ h<sub>m</sub>(x<sub>i</sub>)]), avec α<sub>m</sub> = ½·ln((1 − ε<sub>m</sub>)/ε<sub>m</sub>) et ε<sub>m</sub> l’erreur pondérée du classifieur. La décision finale est le signe de Σ<sub>m</sub> α<sub>m</sub>h<sub>m</sub>(x). Avec des arbres courts et une perte exponentielle, AdaBoost est sensible aux observations atypiques ; le taux d’apprentissage et le nombre d’arbres règlent le compromis biais-variance.
+
+**Pipeline hermétique et `ColumnTransformer`.** Les 24 entrées sont numériques, mais elles n’ont ni la même unité ni la même échelle. Dans le lot de boosting, chaque pipeline est un `Pipeline` dont la première étape est un `ColumnTransformer([('mesures', Pipeline([...]), features)])` : imputation médiane puis standardisation, ajustées à l’intérieur de chaque pli d’entraînement. La validation 2024 ne participe donc ni au calcul des médianes ni à celui des moyennes et écarts-types. Ce choix répond directement à la remarque du 23 novembre 2026 sur l’absence de `ColumnTransformer` explicite et sur le risque de fuite de données.
 
 **Métriques.** Avec VP, FP, FN, VN : précision = VP/(VP + FP), rappel = VP/(VP + FN), F1 = 2PR/(P + R). Le F1 macro moyenne le F1 des deux classes ; le F1 pondéré les pondère par leurs effectifs. La ROC-AUC est la probabilité qu’un positif reçoive un score supérieur à un négatif ; elle ne dépend pas de la prévalence. L’Average Precision (aire sous la courbe précision-rappel) dépend de la prévalence et se compare donc à celle-ci (0,076 en 2024) ; elle est plus informative que la ROC-AUC quand les positifs sont rares.
 
@@ -312,6 +328,41 @@ Le SVM K-Fold retrouve 776 des 1 122 détections avec 3 708 fausses alertes (pr�
 
 \newpage
 
+# Benchmark complémentaire : XGBoost et AdaBoost
+
+## Objectif et protocole hermétique
+
+Le retour du 23 novembre 2026 demandait d’ajouter XGBoost et AdaBoost au benchmark, avec une matrice de confusion normalisée et une courbe précision-rappel. Ce lot est volontairement séparé du benchmark gelé : aucun fichier de `results/benchmark_final/`, `results/test_final/` ou `config/protocole.json` n’est réécrit, et 2025 n’est pas ouvert. Le code et les artefacts se trouvent dans `src/boosting_benchmark.py` et `results/boosting/benchmark/`.
+
+Chaque famille est un `Pipeline` dont la première étape est un `ColumnTransformer` : imputation médiane puis standardisation des 24 mesures, ajustées dans chaque pli chronologique. Les cinq plis reprennent les années 2019 à 2023 ; chaque année est contrôlée entière et l’apprentissage ne contient que les années antérieures. Quatre réglages par famille sont comparés par F1 moyen sur les plis. Le seuil 0,50 est appliqué à la validation 2024, sans réglage sur cette saison.
+
+{{BOOST_CV}}
+
+## Résultats sur 2024
+
+{{BOOST_SCORES}}
+
+{{BOOST_CONFUSIONS}}
+
+La matrice normalisée par ligne complète les effectifs bruts : elle donne la part des décisions prises pour chaque classe réelle.
+
+{{BOOST_NORMALISEES}}
+
+![Courbes ROC et précision-rappel 2024 des deux modèles de boosting. Pointillés : diagonale ROC et prévalence (0,076).](figures/boosting/roc_pr_2024.png){width=94%}
+
+![Matrices de confusion normalisées par ligne, validation 2024 au seuil 0,50. Les effectifs sont entre parenthèses.](figures/boosting/confusions_normalisees_2024.png){width=94%}
+
+Au seuil 0,50, XGBoost obtient un F1 de 0,122, une AP de 0,108 et une ROC-AUC de 0,619 ; AdaBoost un F1 de 0,128, une AP de 0,101 et une ROC-AUC de 0,615. Les deux modèles retrouvent environ 13 % des 643 détections, avec une spécificité supérieure à 91 %. Le score de Brier est meilleur pour XGBoost (0,118) que pour AdaBoost (0,178), ce qui signale une calibration moins bonne de ce dernier.
+
+## Lecture et limites
+
+Les courbes précision-rappel restent proches de la prévalence (0,076) et l’AP ne dépasse pas 0,108 : le signal capté est réel mais faible, comme pour les six modèles du benchmark principal. XGBoost et AdaBoost ne battent pas le SVM gelé, dont l’AP 2024 vaut 0,112 et dont le seuil 0,20 retrouve 446 détections. Le seuil commun de 0,50 pénalise le rappel des deux modèles ; un seuil plus bas augmenterait le rappel au prix de nombreuses fausses alertes, et le choisir sur 2024 reviendrait à sélectionner sur la validation. La décision gelée reste donc le SVM au seuil 0,20.
+
+Ce comparatif remplit néanmoins l’objectif méthodologique : il vérifie que deux familles de boosting, souvent performantes sur de grands jeux tabulaires, ne dominent pas ici un jeu de 24 variables corrélées, déséquilibré et soumis à un changement de prévalence entre 2012–2023 et 2024. Les pipelines sont sérialisés, les scores de validation sont reproduits à l’identique par les tests et les deux modèles sont disponibles dans Model Arena et Prediction Studio.
+
+
+\newpage
+
 # Interprétation des modèles
 
 ## Contributions SHAP d’une observation
@@ -320,9 +371,9 @@ La page SHAP explique le score de la classe avec détection. Le point de départ
 
 ![Explications de scores dans la page SHAP de Wildfire Atlas.](docs/reevaluation/shap-integration.png){width=86%}
 
-Pour l’arbre et la forêt, TreeExplainer calcule les contributions en tenant compte de la structure des arbres et du fond choisi, en espace de probabilité. Pour les six autres pipelines, deux permutations des variables et leurs parcours inverses approximent les contributions. La somme peut restituer le score avec précision alors que la répartition entre variables dépend des permutations. [Méthode de Shapley appliquée aux prédictions](https://arxiv.org/abs/1705.07874).
+Pour l’arbre et la forêt, TreeExplainer calcule les contributions en tenant compte de la structure des arbres et du fond choisi, en espace de probabilité. Pour les huit autres pipelines, deux permutations des variables et leurs parcours inverses approximent les contributions. La somme peut restituer le score avec précision alors que la répartition entre variables dépend des permutations. [Méthode de Shapley appliquée aux prédictions](https://arxiv.org/abs/1705.07874).
 
-Sur 25 observations de validation tirées avec la graine 42, l’écart absolu maximal entre le score positif et la base augmentée des contributions atteint 6,78 × 10⁻⁸ pour l’arbre, 1,80 × 10⁻⁸ pour la forêt et au plus 3,33 × 10⁻¹⁶ pour les six autres modèles. Les 25 observations ne contiennent qu’une détection, et le fond en contient quatre. Un classement global sur cet échantillon possède donc une portée limitée. Les températures corrélées partagent de l’information et le masquage peut combiner des valeurs peu plausibles. Ces contributions décrivent la réponse du modèle à la référence choisie.
+Sur 25 observations de validation tirées avec la graine 42, l’écart absolu maximal entre le score positif et la base augmentée des contributions atteint 6,78 × 10⁻⁸ pour l’arbre, 1,80 × 10⁻⁸ pour la forêt, 5,96 × 10⁻⁸ pour XGBoost et au plus 3,33 × 10⁻¹⁶ pour les sept autres pipelines ; aucun écart ne dépasse 10⁻⁷. Les 25 observations ne contiennent qu’une détection, et le fond en contient quatre. Un classement global sur cet échantillon possède donc une portée limitée. Les températures corrélées partagent de l’information et le masquage peut combiner des valeurs peu plausibles. Ces contributions décrivent la réponse du modèle à la référence choisie.
 
 
 ## Importance des variables par permutation
@@ -358,19 +409,21 @@ L’indice FWI forme la première coupure, puis la sécheresse de fond (DC) et l
 
 ![Wildfire Atlas. La carte regroupe les cellules-jours observées par cellule.](docs/interface-bureau.png){width=78%}
 
-Command Center synthétise la couverture. Data Explorer partage les filtres entre statistiques descriptives, données manquantes, histogramme/KDE, fréquences, corrélations et export. Geo Intelligence contrôle les coordonnées. Model Arena rattache scores, courbes et matrices à leurs fichiers d’expérience. Prediction Studio conserve les mesures pendant la navigation et affiche le résultat correspondant au modèle, au seuil et aux entrées soumis. Model Arena présente les fausses alertes par mois et par seuil en 2024, puis le résultat publié sur 2025 dans une vue distincte. Le studio accepte également un CSV de 24 mesures par ligne et exporte les scores dans l’ordre du fichier. Scientific Insights présente le protocole, les tests appariés et un onglet consacré aux tests de Shapiro–Wilk, Mann–Whitney, khi-deux et Spearman. Model Arena comporte une vue « Optimisation K-Fold (K = 5) » : avant/après, tableau multicritère, courbes ROC et précision-rappel, matrice de confusion à seuil réglable, erreurs par mois, Friedman, McNemar et test 2025. Les six pipelines optimisés sont utilisables dans Prediction Studio avec leur seuil 2024.
+Command Center synthétise la couverture. Data Explorer partage les filtres entre statistiques descriptives, données manquantes, histogramme/KDE, fréquences, corrélations et export. Geo Intelligence contrôle les coordonnées. Model Arena rattache scores, courbes et matrices à leurs fichiers d’expérience. Prediction Studio conserve les mesures pendant la navigation et affiche le résultat correspondant au modèle, au seuil et aux entrées soumis. Model Arena présente les fausses alertes par mois et par seuil en 2024, puis le résultat publié sur 2025 dans une vue distincte. Le studio accepte également un CSV de 24 mesures par ligne et exporte les scores dans l’ordre du fichier. Scientific Insights présente le protocole, les tests appariés et un onglet consacré aux tests de Shapiro–Wilk, Mann–Whitney, khi-deux, Kruskal–Wallis et Spearman. Model Arena comporte une vue « Optimisation K-Fold (K = 5) » : avant/après, tableau multicritère, courbes ROC et précision-rappel, matrice de confusion à seuil réglable, erreurs par mois, Friedman, McNemar et test 2025. Les six pipelines optimisés et les deux pipelines de boosting sont utilisables dans Prediction Studio avec leur seuil 2024.
+
+L’application couvre les quatre volets analytiques demandés : contrôle qualité (types, doublons, valeurs manquantes), EDA interactif (distributions, fréquences, corrélations, KDE), validation statistique formelle (Shapiro–Wilk, Mann–Whitney, khi-deux, Kruskal–Wallis, Spearman) et benchmark avec inférence par lot (Model Arena, Prediction Studio, import CSV et export des scores). Les dix pipelines sont exposés dans Model Arena ; XGBoost et AdaBoost y affichent leur courbe précision-rappel et leur matrice de confusion normalisée.
 
 IASD17 a livré l’explicabilité SHAP, les bandes de score et son parcours de prédiction par lot. SIAD03 a intégré et vérifié ces fonctionnalités avec le contrat commun. Le dépôt collectif apporte les observations, le cadrage et un arbre historique. Le lot SIAD03 comprend audit, nettoyage, statistiques, EDA, Zero-R/NB et interface. La branche d’intégration SIAD03 ajoute les recherches K-NN, SVM, forêt et arbre compatible, le gel du modèle et ce rapport, avec assistance de développement. Le lot secondaire K-NN et ACP reste attribué à son auteur dans l’historique Git.
 
 Depuis la racine, installer `requirements-dev.txt` sous Python 3.12. Lancer `python -m pytest -q` puis `python -m streamlit run src/app.py`. La commande `python -m src.models --output results/local_runs/benchmark` répète le développement dans un dossier neuf. Le README décrit la reproduction séparée du test gelé et de ce PDF. Les prédictions, paramètres par pli, versions et empreintes sont disponibles dans *results/benchmark_final/*.
 
-La commande `python -m src.optimisation --output results/local_runs/kfold` reproduit le lot K-Fold (environ 1 h 30 sur quatre cœurs) ; `python -m src.statistical_tests data --output …` et `models --output …` reproduisent les tests.
+La commande `python -m src.optimisation --output results/local_runs/kfold` reproduit le lot K-Fold (environ 1 h 30 sur quatre cœurs) ; `python -m src.statistical_tests data --output …` et `models --output …` reproduisent les tests. Le lot de boosting se rejoue avec `python -m src.boosting_benchmark --output results/local_runs/boosting` (environ 4 min), puis `python -m src.boosting_figures` régénère les deux figures. Le PDF se reconstruit avec `PANDOC_PDF_ENGINE=weasyprint python -m src.build_report` et se contrôle avec `python -m src.build_report --verify`.
 
 \newpage
 
 # Conclusion et perspectives
 
-**Ce que montre l’étude.** Les six classifieurs du cours ont été optimisés par GridSearchCV ou RandomizedSearchCV avec un K-Fold à cinq plis groupés par année, puis comparés sur 2024 avec les mêmes métriques. L’optimisation améliore nettement l’arbre et K-NN en validation croisée ; elle apporte un gain plus modeste à la forêt, au SVM et à Naïve Bayes. Le test de Friedman confirme que les écarts entre modèles ne sont pas dus au hasard des plis, tandis que les écarts entre les meilleurs modèles sur 2024 restent de l’ordre de 0,01 d’AP. Le SVM polynomial gelé au seuil 0,20 retrouve 69 % des détections de 2025, au prix de 3 708 fausses alertes.
+**Ce que montre l’étude.** Les six classifieurs du cours ont été optimisés par GridSearchCV ou RandomizedSearchCV avec un K-Fold à cinq plis groupés par année, puis comparés sur 2024 avec les mêmes métriques. L’optimisation améliore nettement l’arbre et K-NN en validation croisée ; elle apporte un gain plus modeste à la forêt, au SVM et à Naïve Bayes. Le test de Friedman confirme que les écarts entre modèles ne sont pas dus au hasard des plis, tandis que les écarts entre les meilleurs modèles sur 2024 restent de l’ordre de 0,01 d’AP. Le SVM polynomial gelé au seuil 0,20 retrouve 69 % des détections de 2025, au prix de 3 708 fausses alertes. Le benchmark complémentaire XGBoost/AdaBoost, avec prétraitement hermétique et seuil commun 0,50, ne dépasse pas le SVM : AP 0,108 et 0,101 contre 0,112, F1 0,122 et 0,128. La matrice normalisée montre que les deux modèles retrouvent environ 13 % des détections. Ce résultat négatif est informatif : le boosting ne compense ni le faible signal ni le changement de prévalence.
 
 **Ce qui limite la portée.** La validation 2024 a une prévalence (7,6 %) très différente du train (13 % à 43 % selon l’année), et les relations apprises se transfèrent mal d’une saison à l’autre, comme le montrent les importances négatives de la forêt. Les cellules voisines d’un même jour partagent la même météo : les observations ne sont pas indépendantes et les p-values sont optimistes. La météo du jour observé est utilisée, ce qui interdit une lecture prévisionnelle directe.
 
@@ -378,4 +431,4 @@ La commande `python -m src.optimisation --output results/local_runs/kfold` repro
 
 ## Références
 
-[Cahier du mini-projet](https://github.com/hosniadilemp-a11y/DataMiningProjectPage) · [Dictionnaire du producteur](https://github.com/Abdelmalek05/fire-detection-model/blob/0755f4e47f54a9e582b4f53d28f2a610098bbf1c/docs/DATASET.md) · [Jeu de données](https://www.kaggle.com/datasets/abdelmaleknedjar/algeria-wildfire-risk-121k-labelled-cell-days) · [Validation croisée scikit-learn](https://scikit-learn.org/stable/modules/cross_validation.html) · [Test binomial exact SciPy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.binomtest.html). Données sous CC BY 4.0, attributions complètes dans *docs/SOURCES.md*.
+[Cahier du mini-projet](https://github.com/hosniadilemp-a11y/DataMiningProjectPage) · [Dictionnaire du producteur](https://github.com/Abdelmalek05/fire-detection-model/blob/0755f4e47f54a9e582b4f53d28f2a610098bbf1c/docs/DATASET.md) · [Jeu de données](https://www.kaggle.com/datasets/abdelmaleknedjar/algeria-wildfire-risk-121k-labelled-cell-days) · [Validation croisée scikit-learn](https://scikit-learn.org/stable/modules/cross_validation.html) · [XGBoost](https://arxiv.org/abs/1603.02754) · [AdaBoost](https://doi.org/10.1006/jcss.1997.1504) · [Test binomial exact SciPy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.binomtest.html) · [Kruskal–Wallis SciPy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.kruskal.html). Données sous CC BY 4.0, attributions complètes dans *docs/SOURCES.md*.
