@@ -93,4 +93,7 @@ def test_published_batch_reproduces_the_validation_scores():
         assert all(model.get_params()[key] == value for key, value in summary[name]['best_params'].items())
         with threadpool_limits(limits=1):
             score = model.predict_proba(val[features])[:, list(model.classes_).index(1)]
-        np.testing.assert_allclose(saved[name], score, atol=1e-12, rtol=1e-12)
+        # XGBoost calcule en float32 : l'ordre des sommes peut décaler quelques scores
+        # d'un ulp entre Linux et Windows. La tolérance reste bien inférieure à l'écart
+        # qui révélerait un artefact différent.
+        np.testing.assert_allclose(saved[name], score, atol=1e-6, rtol=1e-6)
