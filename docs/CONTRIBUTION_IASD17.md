@@ -7,6 +7,16 @@
 **Auteur :** IASD17 · **Date :** 24 novembre 2026 · **Branche :** `feature/iasd17-streamlit-shap`
 **Plan de référence :** [AUDIT_IASD17_PLAN.md](AUDIT_IASD17_PLAN.md) · **Environnement :** Python 3.12, `requirements-dev.txt` + `shap==0.54.1`
 
+## Traçabilité Git au 4 décembre 2026
+
+| Élément | Preuve |
+|---|---|
+| Branche studio/SHAP | `feature/iasd17-streamlit-shap`, commits `4bea315` à `56c9285` |
+| Branche boosting | `feature/iasd17-boosting`, commits `e030fda` à `dbe6468`, fusionnée par la PR #15 |
+| Commits IASD17 sur `main` | 34 commits (33 avec l’adresse principale, 1 avec l’adresse GitHub `noreply`) |
+| Tests | 310 réussis sous Ubuntu et Windows (CI du SHA `4ff529d`) |
+| Rapport | `docs/Rapport_MiniProject.pdf`, 29 pages, 26 tableaux vérifiés |
+
 ## Périmètre
 
 | Mission | Livrable |
@@ -79,7 +89,7 @@ HistGradientBoosting est un estimateur brut sans `.steps` et produit des log-odd
 ## Mission C — Tests et vérifications
 
 ```bash
-python -m pytest -q        # 169 tests, dont 60 ajoutés par IASD17
+python -m pytest -q        # 169 tests au commit 56c9285, dont 60 ajoutés par IASD17 ; 310 au SHA actuel
 ```
 
 | Fichier | Contenu |
