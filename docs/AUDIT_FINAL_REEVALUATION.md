@@ -4,6 +4,8 @@
 
 **Version évaluée.** Le code et le PDF testés correspondent au SHA `0df7278a9e6143d9ea156979e208b5552ecd9760`. Dans une archive distribuée par `git archive`, Git inscrit automatiquement le SHA final exact ici : `$Format:%H$`. Le dernier commit documentaire contient le présent bilan. Pour identifier la révision effectivement remise depuis le clone, exécuter `git rev-parse HEAD` et reporter son résultat dans la déclaration de rendu. La PR et la branche de révision portent le SHA de tête après publication.
 
+**Mise à jour du 4 décembre 2026.** Le livrable est renommé `docs/Rapport_MiniProject.pdf` et le PDF a été reconstruit (29 pages, 26 tableaux vérifiés). L’attribution du lot K-NN/ACP est confirmée à IASD12 (compte `hani231`) : le critère 4.2 ne dépend plus que de la relecture collective et du respect de l’anonymat. Les autres points P1/P2 du tableau restent à défendre ou à vérifier avant la remise.
+
 ## Avant et après intégration
 
 | Version | Éléments vérifiés | Ce que change l’intégration |
@@ -38,7 +40,7 @@ P1 désigne un point à traiter ou à défendre avant envoi, P2 une vérificatio
 | 3.1 Structure et dépendances · 1 | Répertoires, versions fixées, données locales et CI Python 3.12. | P2. Vérifier le résultat de CI sur le SHA de remise. | .github/workflows/tests.yml, requirements-dev.txt |
 | 3.2 Contributions régulières · 2 | Branches SIAD03 et IASD17 intégrées avec leur ascendance. Les commits documentent les lots réellement livrés. | P1. La répartition temporelle des contributions est inégale. L’enseignant apprécie le travail individuel. | git log --graph et matrice du README |
 | 4.1 Rapport PDF scientifique · 1,5 | Rapport régénéré avec résultats, figures, capture réelle et explications. | P2. Relire le PDF depuis le commit destiné au professeur. | python -m src.build_report --verify et contrôle des pages rendues |
-| 4.2 README et matrice des rôles · 1,5 | Sources, lancement Windows/Linux, dépendances, captures, reproduction et rôles reliés aux livraisons. | P1. Faire confirmer par son titulaire le code de l’auteur de 39531eb. | README.md, docs/SOURCES.md, vérification des liens |
+| 4.2 README et matrice des rôles · 1,5 | Sources, lancement Windows/Linux, dépendances, captures, reproduction et rôles reliés aux livraisons. | Résolu le 4 décembre : attribution IASD12 (compte `hani231`) confirmée. Maintenir l’anonymat et relire la matrice collectivement. | README.md, docs/SOURCES.md, vérification des liens |
 
 ## Résultats et portée
 

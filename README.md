@@ -74,11 +74,11 @@ Conformément à la règle d’anonymat, seuls les codes étudiants figurent ici
 |---|---|
 | SIAD03 | Audit et nettoyage, EDA, tests statistiques, Zero-R et Naïve Bayes, application Streamlit, intégration du benchmark ; optimisation K-Fold des six modèles, notebooks 02–03, rapport et README (branche `feature/major-project-improvements`, avec assistance de développement). |
 | IASD17 | Arbre de décision historique (d8d06a9) ; tranches de score, studio par lot et page SHAP globale et individuelle (4bea315 à 56c9285) ; benchmark complémentaire XGBoost/AdaBoost avec `ColumnTransformer` (branche `feature/iasd17-boosting`, décembre 2026). [Contribution](docs/CONTRIBUTION_IASD17.md) |
-| Responsable du dépôt collectif (code à confirmer) | Dépôt, cadrage initial et lot K-NN/ACP (39531eb : deux notebooks, résumé, quatre objets scikit-learn 1.9.0). |
+| IASD12 (compte `hani231`) | Dépôt, cadrage initial et lot K-NN/ACP (39531eb : deux notebooks, résumé, quatre objets scikit-learn 1.9.0). |
 
 **Matrice des contributions** (● responsable principal, ○ contribution ; établie à partir des fichiers modifiés dans l’historique Git).
 
-| Tâche | SIAD03 | IASD17 | Responsable du dépôt |
+| Tâche | SIAD03 | IASD17 | IASD12 |
 |---|:---:|:---:|:---:|
 | Dépôt, cadrage, import des données | ○ | | ● |
 | Audit, nettoyage et EDA | ● | | ○ |

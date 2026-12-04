@@ -10,4 +10,4 @@ critere,points_max,intitule,etat,preuve,limite
 3.1,1,Structure et dépendances,Implémenté,data/raw/README.md et notebooks/ et .github/workflows/tests.yml,État du run à contrôler sur le SHA remis
 3.2,2,Contributions Git,Traçable,Historique des PR et commits du lot final SIAD03,Attribution et note individuelles réservées au professeur
 4.1,1.5,Rapport scientifique,Exécuté et vérifié,"docs/Rapport_MiniProject.pdf (29 pages, théorie, tests, optimisation, boosting, 2025) et src/build_report.py --verify",Relecture collective avant rendu
-4.2,1.5,Documentation,Implémenté,README.md (4 sections du cahier des charges) et docs/SOURCES.md et docs/INTERFACE.md,Code de l’auteur K-NN/ACP à confirmer par son titulaire
+4.2,1.5,Documentation,Exécuté et vérifié,README.md (4 sections du cahier des charges) et docs/SOURCES.md et docs/INTERFACE.md,Attribution K-NN/ACP confirmée : IASD12 (compte hani231) ; anonymat respecté par les codes étudiants
