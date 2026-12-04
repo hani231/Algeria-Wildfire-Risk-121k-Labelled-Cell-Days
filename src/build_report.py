@@ -13,8 +13,8 @@ import pandas as pd
 from src.models import LOT
 from src.siad03_extensions.data import ROOT
 
-SOURCE = ROOT / 'docs/Rapport_Projet.md'
-OUTPUT = ROOT / 'docs/Rapport_Projet.pdf'
+SOURCE = ROOT / 'docs/Rapport_MiniProject.md'
+OUTPUT = ROOT / 'docs/Rapport_MiniProject.pdf'
 
 
 def pandoc_binary():

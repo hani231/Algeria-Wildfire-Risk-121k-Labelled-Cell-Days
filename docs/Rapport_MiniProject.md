@@ -10,7 +10,7 @@ lang: fr
 toc-title: "Table des matières"
 ---
 
-> **Version du 3 décembre 2026.** Ce rapport répond au retour pédagogique du 23 novembre 2026. Il est déposé sous le nom demandé `docs/Rapport_Projet.pdf`, intègre le benchmark XGBoost/AdaBoost avec `ColumnTransformer`, la matrice de confusion normalisée et la courbe précision-rappel, et ajoute le test de Kruskal–Wallis.
+> **Version du 3 décembre 2026.** Ce rapport répond au retour pédagogique du 23 novembre 2026. Il est déposé sous le nom demandé `docs/Rapport_MiniProject.pdf`, intègre le benchmark XGBoost/AdaBoost avec `ColumnTransformer`, la matrice de confusion normalisée et la courbe précision-rappel, et ajoute le test de Kruskal–Wallis.
 
 # Introduction
 
@@ -24,7 +24,7 @@ Notre comparaison porte sur six familles de classifieurs. Une première étude a
 
 Le chapitre 2 décrit les données, leur nettoyage et les tests statistiques réalisés sur le train 2012–2023. Le chapitre 3 rappelle la théorie des six classifieurs, du boosting et des métriques. Le chapitre 4 présente une première étude par validation chronologique, puis le chapitre 5 l’optimisation systématique par K-Fold (K = 5) et l’évaluation multicritère sur 2024. Le chapitre 6 rapporte le test unique sur 2025 après le gel de la décision. Le chapitre 7 présente le benchmark complémentaire XGBoost et AdaBoost. Le chapitre 8 interprète les modèles, le chapitre 9 décrit l’application et les contributions, et le chapitre 10 conclut.
 
-**Réponse au retour du 23 novembre 2026.** Les recommandations sont traitées aux endroits suivants : pipeline hermétique et `ColumnTransformer` (chapitre 3 et chapitre 7) ; XGBoost/AdaBoost, matrice de confusion normalisée et courbe précision-rappel (chapitre 7) ; quatre volets analytiques de l’interface (chapitre 9) ; test de Kruskal–Wallis (section « Tests statistiques complémentaires », chapitre 2) ; rapport PDF de 15 à 30 pages déposé dans `docs/Rapport_Projet.pdf` (ce document).
+**Réponse au retour du 23 novembre 2026.** Les recommandations sont traitées aux endroits suivants : pipeline hermétique et `ColumnTransformer` (chapitre 3 et chapitre 7) ; XGBoost/AdaBoost, matrice de confusion normalisée et courbe précision-rappel (chapitre 7) ; quatre volets analytiques de l’interface (chapitre 9) ; test de Kruskal–Wallis (section « Tests statistiques complémentaires », chapitre 2) ; rapport PDF de 15 à 30 pages déposé dans `docs/Rapport_MiniProject.pdf` (ce document).
 
 **Règles du protocole.** La cible est `label`. Les années 2012–2023 servent à l’apprentissage, 2024 à la sélection et 2025 au test final. Les colonnes `split`, `sample_kind`, `n_detections` et `max_frp` décrivent la détection elle-même et sont exclues des prédicteurs. Tout prétraitement est appris dans les plis d’apprentissage, et aucun choix ne s’appuie sur 2025.
 

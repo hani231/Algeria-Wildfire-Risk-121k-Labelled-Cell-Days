@@ -2,7 +2,7 @@
 
 Mini-projet de fouille de données (parcours A : classification supervisée). Six classifieurs du cours sont comparés pour distinguer les cellules-jours avec et sans détection satellitaire d’incendie, puis exposés dans une application Streamlit.
 
-[Rapport PDF](docs/Rapport_Projet.pdf) · [Source éditable](docs/Rapport_Projet.md) · [Guide de l’interface](docs/INTERFACE.md) · [Conformité au cahier des charges](docs/MATRICE_CONFORMITE.csv) · [Notebooks](notebooks/)
+[Rapport PDF](docs/Rapport_MiniProject.pdf) · [Source éditable](docs/Rapport_MiniProject.md) · [Guide de l’interface](docs/INTERFACE.md) · [Conformité au cahier des charges](docs/MATRICE_CONFORMITE.csv) · [Notebooks](notebooks/)
 
 ## 1. Présentation, objectifs et données
 
@@ -216,7 +216,7 @@ Le benchmark actif conserve ses 24 entrées, ses validations chronologiques et l
 python -m src.kfold_diagnostic --output results/local_runs/diagnostic_kfold
 ```
 
-L’auteur du lot secondaire a ajouté les notebooks 04_knn et acp, le résumé K-NN et quatre objets sérialisés avec scikit-learn 1.9.0. Ces notebooks emploient 25 entrées dont ndvi_normal. Leur reproduction se fait dans un environnement distinct de celui de Wildfire Atlas (1.8.0). Avec 12 composantes et 2 001 voisins, leur Average Precision sur 2024 est 0,105225. Le registre de l’application continue de charger les pipelines du benchmark publié. [Audit des douze critères, vérifications et proposition au responsable](docs/AUDIT_REEVALUATION.md) · [Rapport collectif](docs/Rapport_Projet.pdf)
+L’auteur du lot secondaire a ajouté les notebooks 04_knn et acp, le résumé K-NN et quatre objets sérialisés avec scikit-learn 1.9.0. Ces notebooks emploient 25 entrées dont ndvi_normal. Leur reproduction se fait dans un environnement distinct de celui de Wildfire Atlas (1.8.0). Avec 12 composantes et 2 001 voisins, leur Average Precision sur 2024 est 0,105225. Le registre de l’application continue de charger les pipelines du benchmark publié. [Audit des douze critères, vérifications et proposition au responsable](docs/AUDIT_REEVALUATION.md) · [Rapport collectif](docs/Rapport_MiniProject.pdf)
 
 ### Reproduire le diagnostic des alertes
 
