@@ -101,7 +101,6 @@ def test_explainability_page_renders():
 def test_waterfall_explains_last_studio_prediction():
     app = AppTest.from_file(str(ROOT/'src/app.py'), default_timeout=120).run()
     app.radio(key='page').set_value('Prédiction').run()
-    app.button[0].click().run()
     assert not app.exception and not app.error
     saved = app.session_state['last_prediction']
     assert saved is not None

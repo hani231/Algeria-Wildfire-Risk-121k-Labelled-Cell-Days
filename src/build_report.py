@@ -192,6 +192,14 @@ def kfold_tables():
     tables['MCNEMAR'] = mc[['other', 'reference_right_other_wrong', 'reference_wrong_other_right']].rename(
         columns={'other': 'Comparé au SVM', 'reference_right_other_wrong': 'SVM juste seul',
                  'reference_wrong_other_right': 'Autre juste seul'})
+    encoding = ROOT/'results/encodage_kfold/ablation.csv'
+    if encoding.is_file():
+        e = pd.read_csv(encoding)
+        e['variant'] = e.variant.map(lambda v: 'Référence (24)' if v.endswith('(référence)') else 'Encodées (37)')
+        tables['ENCODAGE'] = e[['model', 'variant', 'cv_average_precision_mean', 'cv_average_precision_std',
+                                'average_precision_2024', 'roc_auc_2024']].rename(columns={
+            'model': 'Modèle', 'variant': 'Entrées', 'cv_average_precision_mean': 'AP CV',
+            'cv_average_precision_std': 'Écart-type', 'average_precision_2024': 'AP 2024', 'roc_auc_2024': 'ROC 2024'})
     test = ROOT/'results/test_final_kfold/all_models.csv'
     if test.is_file():
         t = pd.read_csv(test).set_index('model')
