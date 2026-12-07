@@ -28,18 +28,26 @@ def summarize_alerts(frame, model, frozen_threshold, thresholds):
     return {'thresholds': operating, 'months': monthly, 'reliability': reliability}
 
 
-def published_alerts():
-    decision = json.loads((LOT / 'decision.json').read_text())
+KFOLD_LOT = LOT.parent / 'optimisation_kfold'
+
+
+def published_alerts(lot=LOT):
+    """Alertes de la décision gelée d’un lot : ``results/benchmark_final`` ou le lot K-Fold."""
+    lot = Path(lot)
+    decision = json.loads((lot / 'decision.json').read_text())
     config = json.loads(CONFIG.read_text())
-    scores = pd.read_csv(LOT / 'predictions_validation.csv')
+    scores = pd.read_csv(lot / 'predictions_validation.csv')
     return summarize_alerts(scores, decision['model'], decision['threshold'], config['thresholds'])
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True, help='Nouveau dossier de sortie')
-    destination = parser.parse_args().output
-    tables = published_alerts()
+    parser.add_argument('--lot', type=Path, default=KFOLD_LOT,
+                        help='Lot dont la décision gelée est décrite (défaut : optimisation K-Fold)')
+    args = parser.parse_args()
+    destination = args.output
+    tables = published_alerts(args.lot)
     destination.mkdir(parents=True, exist_ok=False)
     for name, table in tables.items():
         table.to_csv(destination / f'{name}.csv', index=False)
