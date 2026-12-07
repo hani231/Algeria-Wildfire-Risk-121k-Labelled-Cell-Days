@@ -1,0 +1,59 @@
+{
+  "source": "results/optimisation_kfold",
+  "models": [
+    "GaussianNB",
+    "DecisionTree",
+    "Random Forest",
+    "K-NN",
+    "SVM"
+  ],
+  "derived": [
+    "mois",
+    "classe_danger_fwi"
+  ],
+  "fwi_bounds": [
+    5.2,
+    11.2,
+    21.3,
+    38.0,
+    50.0
+  ],
+  "fwi_classes": [
+    "Très faible",
+    "Faible",
+    "Modéré",
+    "Élevé",
+    "Très élevé",
+    "Extrême"
+  ],
+  "n_splits": 5,
+  "features": [
+    "temp_max",
+    "temp_min",
+    "temp_mean",
+    "rh_min",
+    "rh_mean",
+    "wind_max",
+    "wind_mean",
+    "precip_sum",
+    "vpd_max",
+    "precip_7d",
+    "precip_30d",
+    "days_since_rain_1mm",
+    "temp_max_7d_mean",
+    "rh_min_7d_mean",
+    "ffmc",
+    "dmc",
+    "dc",
+    "isi",
+    "bui",
+    "fwi",
+    "ndvi",
+    "ndvi_change_32d",
+    "ndvi_stale_days",
+    "doy"
+  ],
+  "sklearn": "1.8.0",
+  "test_2025_loaded": false,
+  "note": "Ablation descriptive : la décision gelée (SVM, seuil 0,20) reste inchangée."
+}

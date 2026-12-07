@@ -1,0 +1,51 @@
+model,variant,fold,average_precision,roc_auc
+GaussianNB,24 mesures (référence),1,0.5227565486989029,0.7576448965485709
+GaussianNB,24 mesures (référence),2,0.44941919518784545,0.7014572943561412
+GaussianNB,24 mesures (référence),3,0.3001668771495761,0.6207708355874094
+GaussianNB,24 mesures (référence),4,0.37880171866508683,0.6865774333957363
+GaussianNB,24 mesures (référence),5,0.5298715030474731,0.7504498834194239
+GaussianNB,24 mesures + mois One-Hot + classe FWI ordinale,1,0.5390699804145642,0.7626586802109641
+GaussianNB,24 mesures + mois One-Hot + classe FWI ordinale,2,0.4625445369468061,0.7031887881018006
+GaussianNB,24 mesures + mois One-Hot + classe FWI ordinale,3,0.30611787754168196,0.6250527304965436
+GaussianNB,24 mesures + mois One-Hot + classe FWI ordinale,4,0.38479073180655166,0.6890558251886797
+GaussianNB,24 mesures + mois One-Hot + classe FWI ordinale,5,0.5378367031769322,0.7542962761487578
+DecisionTree,24 mesures (référence),1,0.5696853377910781,0.7702035342655122
+DecisionTree,24 mesures (référence),2,0.4996105894890813,0.7158178010742433
+DecisionTree,24 mesures (référence),3,0.3862087739658899,0.7009514482813635
+DecisionTree,24 mesures (référence),4,0.46621874947235725,0.7264350118640376
+DecisionTree,24 mesures (référence),5,0.5585084300591054,0.7546903738305846
+DecisionTree,24 mesures + mois One-Hot + classe FWI ordinale,1,0.575625415304175,0.7716389043534857
+DecisionTree,24 mesures + mois One-Hot + classe FWI ordinale,2,0.5009654506324251,0.7114459851727178
+DecisionTree,24 mesures + mois One-Hot + classe FWI ordinale,3,0.3848940631179043,0.7026650638480831
+DecisionTree,24 mesures + mois One-Hot + classe FWI ordinale,4,0.4699527156122948,0.7289776263402425
+DecisionTree,24 mesures + mois One-Hot + classe FWI ordinale,5,0.5520037785808438,0.7503169849502727
+Random Forest,24 mesures (référence),1,0.6158225223400856,0.792084698252097
+Random Forest,24 mesures (référence),2,0.5602822366176715,0.7455444407542835
+Random Forest,24 mesures (référence),3,0.4215845690636417,0.7239198814937666
+Random Forest,24 mesures (référence),4,0.5153024035034681,0.7590891370886493
+Random Forest,24 mesures (référence),5,0.585301214187656,0.7702616847970314
+Random Forest,24 mesures + mois One-Hot + classe FWI ordinale,1,0.6159319215437379,0.7919128260676622
+Random Forest,24 mesures + mois One-Hot + classe FWI ordinale,2,0.5503649150099682,0.7416665684996615
+Random Forest,24 mesures + mois One-Hot + classe FWI ordinale,3,0.42702632612899594,0.7252966971752601
+Random Forest,24 mesures + mois One-Hot + classe FWI ordinale,4,0.5085943598054857,0.7575591826973336
+Random Forest,24 mesures + mois One-Hot + classe FWI ordinale,5,0.5810583462107617,0.7683754718920061
+K-NN,24 mesures (référence),1,0.6217096306306699,0.7938131459831048
+K-NN,24 mesures (référence),2,0.5437443163527353,0.7395700312735967
+K-NN,24 mesures (référence),3,0.4180311671626547,0.7157116620920394
+K-NN,24 mesures (référence),4,0.484776331118244,0.7475027723055777
+K-NN,24 mesures (référence),5,0.5681444116089778,0.7610463907289201
+K-NN,24 mesures + mois One-Hot + classe FWI ordinale,1,0.6123478383274432,0.7856975508112861
+K-NN,24 mesures + mois One-Hot + classe FWI ordinale,2,0.5397407180360261,0.7341385369974908
+K-NN,24 mesures + mois One-Hot + classe FWI ordinale,3,0.42402767206522457,0.7168128169875801
+K-NN,24 mesures + mois One-Hot + classe FWI ordinale,4,0.4757394884287704,0.7416723051501557
+K-NN,24 mesures + mois One-Hot + classe FWI ordinale,5,0.5681779484110457,0.7621465377432136
+SVM,24 mesures (référence),1,0.6176595021358547,0.7870367613637892
+SVM,24 mesures (référence),2,0.5092607932475843,0.738366968793708
+SVM,24 mesures (référence),3,0.41763656097953183,0.7111577619067675
+SVM,24 mesures (référence),4,0.4830032474701743,0.7472273110692732
+SVM,24 mesures (référence),5,0.5726712552375367,0.7626107467077462
+SVM,24 mesures + mois One-Hot + classe FWI ordinale,1,0.6172303124143655,0.784853146843743
+SVM,24 mesures + mois One-Hot + classe FWI ordinale,2,0.5074539639842969,0.7356566811189165
+SVM,24 mesures + mois One-Hot + classe FWI ordinale,3,0.4397027547595098,0.7158571290589554
+SVM,24 mesures + mois One-Hot + classe FWI ordinale,4,0.4821226824666313,0.7471869484232471
+SVM,24 mesures + mois One-Hot + classe FWI ordinale,5,0.5785250609086228,0.765089082143934
