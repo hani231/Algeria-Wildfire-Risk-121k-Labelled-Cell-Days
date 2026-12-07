@@ -162,7 +162,20 @@ Le benchmark précédent explorait 2 à 6 réglages par modèle avec une validat
 
 Espaces explorés. **K-NN** : K ∈ {5, 15, 31, 51, 101, 201}, Manhattan ou euclidienne, vote uniforme ou pondéré, trois normalisations. **Arbre** : Gini ou entropie, profondeur 4 à illimitée, feuilles de 10 à 200 observations, ccp_alpha ∈ {0 ; 10⁻⁴ ; 10⁻³}, pondération des classes. **Forêt** : 20 tirages parmi 576 combinaisons (100 ou 200 arbres, profondeur, feuilles, fraction de variables, critère, pondération bootstrap). **Naïve Bayes** : GaussianNB (lissage de variance 10⁻¹¹ à 10⁻³, avec ou sans Yeo-Johnson) et CategoricalNB sur 5, 10 ou 20 classes de quantiles avec α ∈ {0,1 ; 1 ; 10}. **SVM** : noyau linéaire (C de 0,01 à 10), RBF (C de 0,1 à 100, γ ∈ {0,01 ; 0,1 ; scale}) et polynomial de degré 2 ou 3, chacun avec Z-score ou Yeo-Johnson ; 10 000 lignes stratifiées par pli à cause du coût quadratique.
 
-**Réglages retenus.** Arbre : Gini, profondeur 16, 200 observations minimum par feuille, ccp_alpha = 10⁻⁴, classes équilibrées. Forêt : 200 arbres, entropie, profondeur 16, 20 par feuille, 50 % des variables par nœud, pondération par échantillon bootstrap. K-NN : K = 201, euclidienne, vote pondéré, Min-Max (borne supérieure de la grille : le gain entre 101 et 201 n’est que de 0,004). Naïve Bayes : CategoricalNB, 20 classes, α = 0,1. SVM : polynomial de degré 2, C = 1, Yeo-Johnson.
+**Réglages retenus.** Arbre : Gini, profondeur 16, 200 observations minimum par feuille, ccp_alpha = 10⁻⁴, classes équilibrées. Forêt : 200 arbres, entropie, profondeur 16, 20 par feuille, 50 % des variables par nœud, pondération par échantillon bootstrap. K-NN : K = 201, euclidienne, vote pondéré, Min-Max (voir le paragraphe suivant sur l’extension de la grille). Naïve Bayes : CategoricalNB, 20 classes, α = 0,1. SVM : polynomial de degré 2, C = 1, Yeo-Johnson.
+
+**Extension de la grille K-NN.** K = 201 étant la borne supérieure de la grille, nous avons relancé la même recherche (mêmes plis, même AP, mêmes distances, votes et normalisations) pour K = 301 et 401 (`src/knn_grille_etendue.py`, `results/knn_grille_etendue/`). Meilleure AP K-Fold par valeur de K : 0,5234 (101), 0,5273 (201), **0,5279 (301)**, 0,5278 (401). L’optimum est désormais intérieur à la grille : la courbe monte jusqu’à K ≈ 200 puis forme un plateau. L’écart entre K = 201 et K = 301 (0,0006) est cent fois plus petit que l’écart type entre plis (0,07) ; les deux réglages sont donc équivalents. Le pipeline publié (K = 201) est conservé : le remplacer modifierait le lot gelé dont les scores 2025 sont déjà publiés, sans gain mesurable.
+
+**Pourquoi 10 000 lignes pour le SVM.** Un SVM à noyau résout un problème quadratique dont le coût croît entre n² et n³ avec le nombre n de lignes. Avec le réglage retenu, sur les mêmes cinq plis, nous avons mesuré l’effet du plafond (`src/svm_taille_apprentissage.py`, `results/svm_taille_apprentissage/`) :
+
+| Lignes par ajustement | AP K-Fold (± écart type) | ROC-AUC K-Fold | Temps moyen d’un ajustement |
+|---|---:|---:|---:|
+| 10 000 | 0,520 ± 0,070 | 0,749 | 3 s |
+| 20 000 | 0,525 ± 0,062 | 0,752 | 16 s |
+| 40 000 | 0,531 ± 0,063 | 0,755 | 50 s |
+| toutes (78 268 à 87 706) | 0,536 ± 0,066 | 0,757 | 239 s |
+
+Passer de 10 000 lignes à toutes les lignes multiplie le temps d’un ajustement par 70 environ pour un gain d’AP de 0,016, quatre fois plus petit que l’écart type entre plis. La grille de 44 candidats × 5 plis aurait demandé plusieurs heures sans plafond, et certains noyaux RBF à C = 100 convergent bien plus lentement. Le sous-échantillon stratifié (jamais appliqué aux lignes de contrôle) garde donc la recherche faisable sans fausser la comparaison. Le gain, modeste mais régulier, indique qu’un SVM final ajusté sur tout le train serait un peu meilleur ; le modèle gelé n’est pas réajusté, car son résultat 2025 est déjà publié.
 
 
 ## Avant et après optimisation
@@ -207,6 +220,14 @@ Toutes les différences sont significatives après correction BH (p < 10⁻²⁷
 ## Encodage explicite des variables qualitatives
 
 Les 24 prédicteurs du protocole sont numériques. Deux variables qualitatives peuvent toutefois en être dérivées sans information nouvelle : le mois, calculé depuis `doy` (calendrier non bissextile, décalage possible d’un jour en année bissextile), et la classe de danger FWI, définie par les bornes européennes EFFIS (5,2 ; 11,2 ; 21,3 ; 38 ; 50). Le mois, nominal, est encodé en One-Hot (12 colonnes) ; la classe de danger, ordinale, est encodée de 0 (« Très faible ») à 5 (« Extrême ») puis ramenée dans [0, 1] pour K-NN et le SVM. Un `ColumnTransformer` applique à chaque groupe son prétraitement : les 24 mesures conservent l’imputation et la transformation du modèle optimisé, les deux nouvelles colonnes reçoivent une imputation par la modalité la plus fréquente puis leur encodeur. Toutes ces étapes sont apprises dans les lignes d’ajustement de chaque pli.
+
+**À quoi sert chaque encodage.** Le mois est *nominal* : juin n’est pas « plus petit » qu’octobre. Le coder 6 ou 10 imposerait à K-NN et au SVM une distance artificielle entre mois, et à l’arbre des coupures du type « mois ≤ 7 » sans sens métier. Le One-Hot donne une colonne binaire par mois : deux jours du même mois sont à distance nulle sur ce groupe, deux mois différents sont tous à la même distance, et Naïve Bayes estime une probabilité de détection propre à chaque mois. La classe de danger FWI est au contraire *ordinale* : « Élevé » est bien plus dangereux que « Faible ». L’encodage ordinal (0 à 5) conserve cet ordre en une seule colonne, ce qu’un One-Hot perdrait, et permet à l’arbre de couper « danger ≥ Élevé ». Exemple sur trois cellules-jours, avec les fonctions de `src/encodage.py` :
+
+| `doy` | `fwi` | Mois | One-Hot du mois (12 colonnes) | Classe FWI | Code ordinal | Après Min-Max (K-NN, SVM) |
+|---:|---:|---|---|---|---:|---:|
+| 160 | 8,0 | juin | 1 dans `mois_6`, 0 ailleurs | Faible | 1 | 0,2 |
+| 213 | 27,0 | août | 1 dans `mois_8`, 0 ailleurs | Élevé | 3 | 0,6 |
+| 275 | 55,0 | octobre | 1 dans `mois_10`, 0 ailleurs | Extrême | 5 | 1,0 |
 
 L’ablation compare, pour chaque modèle optimisé, les 24 entrées de référence et les 37 colonnes encodées, sur les cinq mêmes plis K-Fold puis sur 2024 (tableau ci-dessous, figure suivante). Les lignes de référence reproduisent exactement les AP de validation croisée publiées.
 
@@ -321,7 +342,7 @@ Ce comparatif remplit néanmoins l’objectif méthodologique : il vérifie que 
 
 La page SHAP explique le score de la classe avec détection. Le point de départ est le score moyen du modèle sur un fond de vingt observations complètes du train. Une contribution positive augmente le score par rapport à cette référence. Le graphique individuel en cascade relie la base au score obtenu pour la cellule-jour. La vue globale résume l’amplitude et le sens des contributions sur des observations complètes de validation 2024.
 
-![Explications de scores dans la page SHAP de Wildfire Atlas.](docs/reevaluation/shap-integration.png){width=86%}
+![Explications de scores dans la page SHAP de Wildfire Atlas.](docs/captures/shap-integration.png){width=86%}
 
 Pour l’arbre et la forêt, TreeExplainer calcule les contributions en tenant compte de la structure des arbres et du fond choisi, en espace de probabilité. Pour les huit autres pipelines, deux permutations des variables et leurs parcours inverses approximent les contributions. La somme peut restituer le score avec précision alors que la répartition entre variables dépend des permutations. [Méthode de Shapley appliquée aux prédictions](https://arxiv.org/abs/1705.07874).
 
@@ -365,7 +386,7 @@ Command Center synthétise la couverture. Data Explorer partage les filtres entr
 
 L’application couvre les quatre volets analytiques demandés : contrôle qualité (types, doublons, valeurs manquantes), EDA interactif (distributions, fréquences, corrélations, KDE), validation statistique formelle (Shapiro–Wilk, Mann–Whitney, khi-deux, Kruskal–Wallis, Spearman) et benchmark avec inférence par lot (Model Arena, Prediction Studio, import CSV et export des scores). Les dix pipelines sont exposés dans Model Arena ; XGBoost et AdaBoost y affichent leur courbe précision-rappel et leur matrice de confusion normalisée.
 
-IASD17 a livré l’explicabilité SHAP, les bandes de score et son parcours de prédiction par lot. SIAD03 a intégré et vérifié ces fonctionnalités avec le contrat commun. Le dépôt collectif apporte les observations, le cadrage et un arbre historique. Le lot SIAD03 comprend audit, nettoyage, statistiques, EDA, Zero-R/NB et interface. La branche d’intégration SIAD03 ajoute les recherches K-NN, SVM, forêt et arbre compatible, le gel du modèle et ce rapport, avec assistance de développement. Le lot secondaire K-NN et ACP est attribué à IASD12 (compte `hani231`) dans l’historique Git.
+IASD17 a livré l’explicabilité SHAP, les bandes de score et son parcours de prédiction par lot. SIAD03 a intégré et vérifié ces fonctionnalités avec le contrat commun. Le dépôt collectif apporte les observations, le cadrage et un arbre historique. Le lot SIAD03 comprend audit, nettoyage, statistiques, EDA, Zero-R/NB et interface. La branche d’intégration SIAD03 ajoute les recherches K-NN, SVM, forêt et arbre compatible, le gel du modèle et ce rapport, avec assistance de développement. Le lot secondaire K-NN et ACP est attribué à IASD12 dans l’historique Git.
 
 Depuis la racine, installer `requirements-dev.txt` sous Python 3.12. Lancer `python -m pytest -q` puis `python -m streamlit run src/app.py`. La commande `python -m src.models --output results/local_runs/benchmark` répète le développement dans un dossier neuf. Le README décrit la reproduction séparée du test gelé et de ce PDF. Les prédictions, paramètres par pli, versions et empreintes sont disponibles dans *results/benchmark_final/*.
 

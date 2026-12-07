@@ -1,11 +1,11 @@
 # Contribution IASD17 — Studio avancé, explicabilité SHAP et boosting
 
-> Document historique de la branche IASD17 au commit 56c9285. Les tests et libellés ci-dessous décrivent cette livraison. Les revues d’intégration détaillent le comportement livré pour la réévaluation. [Explications SHAP](REVUE_SHAP.md) · [Studio et CSV](REVUE_STUDIO.md)
+> Document historique de la branche IASD17 au commit 56c9285. Les tests et libellés ci-dessous décrivent cette livraison.
 >
 > **Extension du 3 décembre 2026 :** benchmark complémentaire XGBoost/AdaBoost avec `ColumnTransformer` (branche `feature/iasd17-boosting`, commits `e030fda` à `dbe6468`).
 
 **Auteur :** IASD17 · **Date :** 24 novembre 2026 · **Branche :** `feature/iasd17-streamlit-shap`
-**Plan de référence :** [AUDIT_IASD17_PLAN.md](AUDIT_IASD17_PLAN.md) · **Environnement :** Python 3.12, `requirements-dev.txt` + `shap==0.54.1`
+**Environnement :** Python 3.12, `requirements-dev.txt` + `shap==0.54.1`
 
 ## Traçabilité Git au 4 décembre 2026
 
@@ -139,6 +139,6 @@ Structure `ColumnTransformer` dans le pipeline, apprentissage des statistiques s
 
 ## Fichiers créés ou modifiés
 
-**Créés :** `src/explainability/{__init__,alert_levels,shap_backend}.py`, `src/ui/{prediction_enhanced,shap_page}.py`, `src/boosting_benchmark.py`, `tests/test_{alert_levels,prediction_enhanced,shap_backend,boosting_benchmark}.py`, `results/boosting/`, `docs/CONTRIBUTION_IASD17.md`, `docs/AUDIT_IASD17_PLAN.md`.
+**Créés :** `src/explainability/{__init__,alert_levels,shap_backend}.py`, `src/ui/{prediction_enhanced,shap_page}.py`, `src/boosting_benchmark.py`, `tests/test_{alert_levels,prediction_enhanced,shap_backend,boosting_benchmark}.py`, `results/boosting/`, `docs/CONTRIBUTION_IASD17.md`.
 
 **Modifiés (minimalement) :** `src/ui/model_pages.py` (badge, studio avancé, matrice normalisée), `src/ui/services.py` (lots XGBoost/AdaBoost), `src/ui/shell.py` et `src/app.py` (page Explicabilité), `requirements.txt` (+ `shap==0.54.1`, `xgboost==3.4.1`), `docs/INTERFACE.md`, `README.md`.

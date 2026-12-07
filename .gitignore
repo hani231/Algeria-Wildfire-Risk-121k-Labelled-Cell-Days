@@ -5,3 +5,6 @@ __pycache__/
 .ipynb_checkpoints/
 .streamlit/secrets.toml
 results/local_runs/
+
+# Journaux de travail, audits et brouillons conservés localement
+archive/
