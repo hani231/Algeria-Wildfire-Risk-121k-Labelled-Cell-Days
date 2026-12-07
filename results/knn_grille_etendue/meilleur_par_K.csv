@@ -1,0 +1,9 @@
+param_clf__n_neighbors,mean_test_average_precision,std_test_average_precision,params
+5,0.4310056054961997,0.0396929127898249,"{'clf__n_neighbors': 5, 'clf__p': 1, 'clf__weights': 'distance', 'transform': 'MinMaxScaler()'}"
+15,0.4835257295067899,0.0527431784742424,"{'clf__n_neighbors': 15, 'clf__p': 2, 'clf__weights': 'distance', 'transform': 'MinMaxScaler()'}"
+31,0.5052287230890566,0.0599693658845111,"{'clf__n_neighbors': 31, 'clf__p': 2, 'clf__weights': 'distance', 'transform': 'MinMaxScaler()'}"
+51,0.5147712966200523,0.0632920261917272,"{'clf__n_neighbors': 51, 'clf__p': 2, 'clf__weights': 'distance', 'transform': 'MinMaxScaler()'}"
+101,0.5234089055020885,0.0671086043168737,"{'clf__n_neighbors': 101, 'clf__p': 2, 'clf__weights': 'distance', 'transform': 'MinMaxScaler()'}"
+201,0.5272811713746564,0.0701424241497643,"{'clf__n_neighbors': 201, 'clf__p': 2, 'clf__weights': 'distance', 'transform': 'MinMaxScaler()'}"
+301,0.52791261467948,0.0718341509163524,"{'clf__n_neighbors': 301, 'clf__p': 2, 'clf__weights': 'distance', 'transform': 'MinMaxScaler()'}"
+401,0.5278361484052956,0.0732579795660494,"{'clf__n_neighbors': 401, 'clf__p': 2, 'clf__weights': 'distance', 'transform': 'MinMaxScaler()'}"
