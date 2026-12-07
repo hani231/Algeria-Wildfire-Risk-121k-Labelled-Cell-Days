@@ -5,6 +5,4 @@ results/protocole_propose.json text eol=lf
 results/benchmark_final/decision.json text eol=lf
 src/siad03_nb/*.py text eol=lf
 
-# Renseigner la révision dans le bilan distribué par git archive.
-docs/AUDIT_FINAL_REEVALUATION.md export-subst
 results/optimisation_kfold/decision.json text eol=lf

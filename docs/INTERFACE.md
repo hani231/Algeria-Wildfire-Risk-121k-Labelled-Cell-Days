@@ -40,7 +40,7 @@ Model Arena distingue les six classifieurs demandés, les deux supplémentaires 
 
 Dans le studio, les libellés précisent les unités établies ou signalent leur incertitude. Une incompatibilité de version ou de schéma interrompt le chargement. Les contrôles sur les entrées précèdent la classification. Les probabilités concernent la classe de l’observation dans cet échantillon. Le formulaire affiche le seuil de la décision binaire du modèle et la tranche contenant le score. Les coupures 0,20, 0,35 et 0,50 reprennent les seuils expérimentés sur 2024. Une même tranche peut regrouper des observations classées différemment selon le pipeline choisi.
 
-Dans Explainability, le beeswarm représente les contributions individuelles et la barre leur amplitude absolue moyenne sur les observations complètes affichées de 2024. Le fond empirique est échantillonné sur le train. Les explications par permutation sont approximatives. Leur somme peut reproduire fidèlement le score alors que le partage entre indices météo corrélés dépend des ordres et du fond. Le waterfall conserve le modèle de l’observation soumise au studio. [Méthodes et contrôles](REVUE_SHAP.md)
+Dans Explainability, le beeswarm représente les contributions individuelles et la barre leur amplitude absolue moyenne sur les observations complètes affichées de 2024. Le fond empirique est échantillonné sur le train. Les explications par permutation sont approximatives. Leur somme peut reproduire fidèlement le score alors que le partage entre indices météo corrélés dépend des ordres et du fond. Le waterfall conserve le modèle de l’observation soumise au studio.
 
 ## Recette avant la soutenance
 
@@ -58,7 +58,7 @@ Sur un même navigateur, choisir le SVM dans Prediction Studio, modifier le jour
 
 Dans Model Arena, « Comparaison 2024 » présente les modèles au seuil commun de 0,50. « Test final 2025 » lit le résultat enregistré du SVM à 0,20. Les deux taux répondent à des questions différentes : combien de positifs sont retrouvés et combien d’alertes correspondent à un positif. Dans Data Explorer, chaque coefficient de Spearman requiert au moins trois observations communes et deux variables non constantes.
 
-Captures réelles du panneau de test publié, sur trois largeurs : [ordinateur](reevaluation/arena-bureau.png), [tablette](reevaluation/arena-tablette.png), [téléphone](reevaluation/arena-mobile.png).
+Captures réelles du panneau de test publié, sur trois largeurs : [ordinateur](captures/arena-bureau.png), [tablette](captures/arena-tablette.png), [téléphone](captures/arena-mobile.png).
 
 ## Importer plusieurs cellules-jours
 
