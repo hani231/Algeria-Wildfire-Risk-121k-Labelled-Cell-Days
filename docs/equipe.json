@@ -1,0 +1,23 @@
+{
+ "members": ["SIAD03", "IASD17", "IASD12"],
+ "roles": [
+  {"code": "SIAD03", "role": "Audit et nettoyage, EDA, tests statistiques, Zero-R et Naïve Bayes, application Streamlit, intégration du benchmark ; optimisation K-Fold des six modèles, notebooks 02–03, rapport et README (avec assistance de développement)."},
+  {"code": "IASD17", "role": "Arbre de décision historique (d8d06a9) ; tranches de score, studio par lot et page SHAP globale et individuelle (4bea315 à 56c9285) ; benchmark complémentaire XGBoost/AdaBoost avec ColumnTransformer (PR #15, décembre 2026)."},
+  {"code": "IASD12 (compte hani231)", "role": "Dépôt, cadrage initial et lot K-NN/ACP (39531eb : deux notebooks, résumé, quatre objets scikit-learn 1.9.0)."}
+ ],
+ "matrix": [
+  ["Dépôt, cadrage, import des données", "○", "", "●"],
+  ["Audit, nettoyage et EDA", "●", "", "○"],
+  ["Tests statistiques", "●", "", ""],
+  ["Zero-R et Naïve Bayes", "●", "", ""],
+  ["Arbre de décision", "○", "●", ""],
+  ["K-NN et ACP (lot secondaire)", "○", "", "●"],
+  ["Optimisation K-Fold des six modèles, gel et test 2025", "●", "", ""],
+  ["Interprétation (permutation, règles d’arbre)", "●", "", ""],
+  ["Explicabilité SHAP, tranches de score, prédiction par lot", "○", "●", ""],
+  ["Boosting complémentaire XGBoost/AdaBoost", "", "●", ""],
+  ["Application Streamlit", "●", "○", "○"],
+  ["Tests pytest et intégration continue", "●", "○", ""],
+  ["Rapport, notebooks et README", "●", "○", "○"]
+ ]
+}
