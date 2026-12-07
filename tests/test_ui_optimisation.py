@@ -1,4 +1,5 @@
 """Interface : vues K-Fold, tests statistiques et pipelines optimisés dans le studio."""
+import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -40,12 +41,13 @@ def test_kfold_pipelines_predict_in_studio():
     for name in ('GaussianNB · K-Fold', 'DecisionTree · K-Fold'):
         path, threshold = tuned[name]
         app.selectbox(key='studio_model').set_value(name).run()
-        app.button[0].click().run()
         assert not app.exception and not app.error
+        (shown, used, inputs), label, _ = app.session_state['last_prediction']
+        assert shown == name and used == threshold
         model = _load_pipeline(path, path.stat().st_mtime_ns)
-        example = training()[list(model.feature_names_in_)].dropna().iloc[:1]
+        example = pd.DataFrame([dict(inputs)])[list(model.feature_names_in_)]
         expected = int(model.predict_proba(example)[0, 1] >= threshold)
-        assert app.metric[0].value.startswith(str(expected))
+        assert label == expected and app.metric[0].value.startswith(str(expected))
 
 
 @needs_lot
@@ -56,7 +58,6 @@ def test_studio_defaults_to_frozen_kfold_decision():
     app = AppTest.from_file(str(ROOT / 'src/app.py'), default_timeout=60).run()
     app.radio(key='page').set_value('Prédiction').run()
     assert app.selectbox(key='studio_model').value == frozen
-    app.button[0].click().run()
     assert not app.exception and not app.error and app.metric
 
 

@@ -10,7 +10,6 @@ from sklearn.metrics import precision_recall_curve, roc_curve
 from src.siad03_extensions.data import ROOT
 
 LOT = ROOT / 'results/optimisation_kfold'
-TEST = ROOT / 'results/test_final_kfold'
 STATS = ROOT / 'results/statistical_tests'
 INTERP = ROOT / 'results/interpretation'
 MANDATORY = ('Zero-R', 'GaussianNB', 'DecisionTree', 'Random Forest', 'K-NN', 'SVM')
@@ -134,7 +133,7 @@ def optimisation():
     st.altair_chart(chart, width='stretch')
     model_tests()
     interpretation()
-    test_result()
+    st.caption('Le résultat du modèle retenu sur 2025 est présenté dans l’onglet « Test final 2025 ».')
 
 
 def model_tests():
@@ -178,21 +177,6 @@ def interpretation():
     st.code((INTERP / 'arbre_profondeur3.txt').read_text(encoding='utf-8'), language=None)
     st.caption('Part de détections mesurée sur le train dans chaque feuille. L’arbre sert à expliquer, '
                'pas à décider : son AP est inférieure à celle des modèles complets.')
-
-
-def test_result():
-    if not (TEST / 'result.json').is_file():
-        return
-    st.markdown('#### Test final 2025 (ouvert une fois après le gel)')
-    result = json.loads((TEST / 'result.json').read_text(encoding='utf-8'))
-    st.caption(f"{result['model']} · seuil {result['threshold']:.2f} · gel {result['freeze_commit'][:7]}")
-    cols = st.columns(5)
-    for col, key in zip(cols, ['precision', 'recall', 'f1', 'roc_auc', 'average_precision']):
-        col.metric(LABELS[key], f'{result[key]:.3f}')
-    allm = pd.read_csv(TEST / 'all_models.csv').set_index('model')
-    st.dataframe(allm[['role', 'threshold', 'precision', 'recall', 'f1', 'f1_macro', 'roc_auc',
-                       'average_precision']].rename(columns=LABELS).round(3), width='stretch')
-    st.caption('Les lignes « descriptif » ne servent à aucun choix : la décision était déjà enregistrée.')
 
 
 def statistical_tests():

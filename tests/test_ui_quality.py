@@ -45,9 +45,8 @@ def test_ui_prevents_inconsistent_temperature_and_never_fits(monkeypatch):
     monkeypatch.setattr(Pipeline, 'fit', fail_fit)
     view = app()
     view.radio(key='page').set_value('Prédiction').run()
-    field = next(n for n in view.number_input if n.label.startswith('temp_min ('))
-    field.set_value(field.max)
-    view.button[0].click().run()
+    field = view.number_input(key='studio_input_temp_min')
+    field.set_value(field.max).run()
     assert view.error and 'incohérentes' in view.error[0].value
     assert not view.exception
 
@@ -58,6 +57,7 @@ def test_incompatible_artifact_is_reported(tmp_path, monkeypatch):
     monkeypatch.setitem(services.ARTIFACTS, 'GaussianNB', path)
     view = app()
     view.radio(key='page').set_value('Prédiction').run()
+    view.checkbox(key='studio_history').check().run()
     view.selectbox(key='studio_model').set_value('GaussianNB').run()
     assert 'schéma' in view.error[0].value and not view.exception
 

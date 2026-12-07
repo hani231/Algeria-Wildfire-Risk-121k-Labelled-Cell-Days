@@ -110,10 +110,40 @@ def classify_rows(model, frame, threshold):
     return score_measures(model, validate_measures(frame, model.feature_names_in_), threshold)
 
 
+def representative(rows, features):
+    """Observation réelle la plus proche de la médiane de chaque mesure (écarts réduits).
+
+    Une ligne réelle du train respecte les contrôles physiques, ce que ne garantit pas
+    une combinaison de médianes calculées variable par variable.
+    """
+    complete = rows[list(features)].dropna()
+    if complete.empty:
+        raise ValueError('Aucune observation complète pour initialiser les mesures du formulaire.')
+    scale = complete.std().replace(0, 1)
+    distance = ((complete - complete.median()) / scale).pow(2).sum(axis=1)
+    return complete.loc[distance.idxmin()]
+
+
 @st.cache_data
 def input_summary(features):
     data = training()[list(features)]
-    complete = data.dropna()
-    if complete.empty:
-        raise ValueError('Aucune observation complète pour initialiser les mesures du formulaire.')
-    return pd.DataFrame({'initial': complete.iloc[0], 'minimum': data.min(), 'maximum': data.max()})
+    return pd.DataFrame({'initial': representative(data, features), 'minimum': data.min(),
+                         'maximum': data.max()})
+
+
+SCENARIOS = ('Observation médiane du train', 'Jour typique avec détection', 'Jour typique sans détection')
+
+
+@st.cache_data
+def scenarios(features):
+    """Trois observations réelles du train 2012–2023 pour démarrer une saisie."""
+    data = training()
+    return {SCENARIOS[0]: representative(data, features),
+            SCENARIOS[1]: representative(data[data.label.eq(1)], features),
+            SCENARIOS[2]: representative(data[data.label.eq(0)], features)}
+
+
+def coherent_rows(frame):
+    """Masque des lignes sans incohérence physique (mêmes règles que le nettoyage)."""
+    return pd.Series([not any(coherence_counts(frame.iloc[[i]]).values()) for i in range(len(frame))],
+                     index=frame.index)

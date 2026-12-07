@@ -145,7 +145,6 @@ def test_advanced_studio_renders_in_studio():
 def test_alert_badge_shown_after_prediction():
     app = AppTest.from_file(str(ROOT/'src/app.py'), default_timeout=60).run()
     app.radio(key='page').set_value('Prédiction').run()
-    app.button[0].click().run()
     assert not app.exception and not app.error
     assert any('Tranche du score' in item.value for item in app.markdown)
     assert any('classe 1 est attribuée' in item.value for item in app.caption)
