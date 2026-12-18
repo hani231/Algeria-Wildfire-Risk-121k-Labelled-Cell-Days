@@ -43,7 +43,13 @@ Sous Windows, définir `$env:PYTHONUTF8 = "1"` avant les commandes. Versions tes
 
 **Parcours conseillé dans l’application** (neuf espaces). *Data Explorer* (statistiques descriptives, valeurs manquantes, histogrammes/KDE, fréquences et part de détections par modalité, corrélations, filtres) → *Scientific Insights* (protocole, tests statistiques) → *Model Arena* (optimisation K-Fold avant/après, ROC, précision-rappel, matrice de confusion à seuil réglable, interprétation ; test final 2025 de la décision gelée ; alertes 2024) → *Prediction Studio* (prédiction **instantanée** : scénarios tirés du train, curseurs sur les huit variables les plus influentes, comparaison des six modèles, courbe de sensibilité ; ou fichier CSV) → *Explainability* (SHAP) → *Key Findings* (cinq constats chiffrés) → *Team* (rôles et contributions).
 
-![Command Center de Wildfire Atlas](docs/interface-bureau.png)
+| Prediction Studio | Model Arena · Test final 2025 |
+|---|---|
+| ![Prediction Studio](docs/captures/prediction-studio.png) | ![Model Arena, vue Test final 2025](docs/captures/model-arena-test-2025.png) |
+| **Key Findings** | **Data Explorer** |
+| ![Key Findings](docs/captures/key-findings.png) | ![Data Explorer, statistiques descriptives](docs/captures/data-explorer.png) |
+
+Captures 1440 × 900 de l’application (décembre 2026), dans [docs/captures/](docs/captures/).
 
 **Reproduire les résultats** (dossiers de sortie neufs, la commande refuse d’écraser) :
 
