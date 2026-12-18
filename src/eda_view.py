@@ -16,6 +16,63 @@ def filter_training(df, year_bounds, labels, months=None, cells=None):
     return df.loc[mask].copy()
 
 
+MONTH_NAMES = {1: 'janvier', 2: 'février', 3: 'mars', 4: 'avril', 5: 'mai', 6: 'juin', 7: 'juillet',
+               8: 'août', 9: 'septembre', 10: 'octobre', 11: 'novembre', 12: 'décembre'}
+MODALITIES = ('Mois', 'Année', 'Classe de danger FWI')
+
+
+def descriptive_statistics(frame, numeric):
+    """Position, dispersion et forme de chaque variable (valeurs présentes uniquement).
+
+    L'asymétrie et l'aplatissement sont les estimateurs corrigés de pandas ; l'aplatissement est
+    un excès (0 pour une loi normale). Le coefficient de variation vaut écart type / |moyenne|.
+    """
+    values = frame[list(numeric)].astype(float)
+    q1, median, q3 = (values.quantile(q) for q in (.25, .5, .75))
+    mean, std = values.mean(), values.std()
+    return pd.DataFrame({
+        'effectif': values.count(), 'moyenne': mean, 'écart type': std, 'min': values.min(),
+        'Q1': q1, 'médiane': median, 'Q3': q3, 'max': values.max(), 'IQR': q3 - q1,
+        'asymétrie': values.skew(), 'aplatissement': values.kurt(),
+        'coef. de variation': std / mean.abs().where(mean.ne(0)),
+    })
+
+
+def modality_values(frame, modality):
+    """Modalité de chaque ligne : mois (date), année ou classe de danger FWI (bornes EFFIS)."""
+    if modality == 'Mois':
+        return pd.to_datetime(frame['date']).dt.month.rename('Mois')
+    if modality == 'Année':
+        return frame['year'].rename('Année')
+    from src.encodage import FWI_CLASSES, fwi_class
+    return pd.Series(pd.Categorical(fwi_class(frame['fwi']), categories=FWI_CLASSES, ordered=True),
+                     index=frame.index, name='Classe de danger FWI')
+
+
+def modality_frequencies(frame, modality):
+    """Effectif, part des observations et part de label = 1 pour chaque modalité observée."""
+    groups = frame['label'].groupby(modality_values(frame, modality), observed=True)
+    table = pd.DataFrame({'observations': groups.size(), 'avec détection': groups.sum()})
+    table['part des observations'] = table['observations'] / table['observations'].sum()
+    table['part label = 1'] = table['avec détection'] / table['observations']
+    if modality == 'Mois':
+        table.index = [f'{MONTH_NAMES[int(m)]} ({int(m)})' for m in table.index]
+        table.index.name = 'Mois'
+    return table
+
+
+def _plot_modalities(filtered):
+    options = [m for m in MODALITIES if m != 'Classe de danger FWI' or 'fwi' in filtered]
+    modality = st.selectbox('Modalité', options, key='eda_modality')
+    table = modality_frequencies(filtered, modality)
+    st.dataframe(table.style.format({'part des observations': '{:.1%}', 'part label = 1': '{:.1%}'}),
+                 width='stretch')
+    st.bar_chart(table['part label = 1'].rename('Part label = 1'), color='#FF654D')
+    st.caption('Part label = 1 : proportion de cellules-jours avec détection dans chaque modalité de la sélection. '
+               'Classe FWI : bornes EFFIS 5,2 / 11,2 / 21,3 / 38 / 50. Ces parts dépendent du plan '
+               'd’échantillonnage du producteur et ne sont pas des risques absolus.')
+
+
 def _plot_missing(filtered):
     missing = pd.DataFrame({'nombre': filtered.isna().sum(),
                             'pourcentage': filtered.isna().mean() * 100})
@@ -120,8 +177,10 @@ def render_eda(df, standalone=True):
             annual = filtered.groupby('year').label.agg(['size','sum'])
             st.line_chart(annual.rename(columns={'size':'Observations','sum':'Avec détection'}))
         st.subheader('Statistiques descriptives')
-        st.dataframe(filtered[numeric].describe().T, width='stretch')
-        st.caption('count = valeurs présentes · 50 % = médiane · std = dispersion.')
+        st.dataframe(descriptive_statistics(filtered, numeric), width='stretch')
+        st.caption('Effectif = valeurs présentes · IQR = Q3 − Q1 · asymétrie > 0 : queue à droite · '
+                   'aplatissement = excès de kurtosis (0 pour une loi normale, > 0 : queues lourdes) · '
+                   'coefficient de variation = écart type / |moyenne|.')
         st.subheader('Valeurs manquantes')
         _plot_missing(filtered)
         if 'days_since_last_fire' in filtered:
@@ -133,6 +192,8 @@ def render_eda(df, standalone=True):
         values = (filtered['label'] if category == 'label' else
                   pd.to_datetime(filtered['date']).dt.month)
         st.bar_chart(values.value_counts().sort_index().rename('Observations'), color='#22D3EE')
+        st.subheader('Fréquences et part des détections par modalité')
+        _plot_modalities(filtered)
     with distributions:
         st.subheader('Histogramme, densité et comparaison par classe')
         _plot_distributions(filtered, numeric)
