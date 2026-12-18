@@ -30,3 +30,4 @@ nav#TOC a::after {content:leader('.') target-counter(attr(href), page);float:non
 h1 .header-section-number::after, h2 .header-section-number::after {content:" "}
 h1 {font-size:18pt;border-bottom:1pt solid #b0c6bf;padding-bottom:1mm}
 h2 {font-size:12.5pt;color:#28776b;margin:4mm 0 1.5mm}
+figure.captures img {width:49%;max-height:none;margin:0 .3% 1.5mm;border:.4pt solid #b0c6bf}
