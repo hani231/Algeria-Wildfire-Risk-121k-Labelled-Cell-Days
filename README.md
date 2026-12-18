@@ -163,3 +163,7 @@ L’importance par permutation (baisse d’AP 2024, 5 répétitions) place pour 
 Une détection satellitaire n’est pas un incendie confirmé ; les négatifs sont échantillonnés par le producteur, donc la probabilité affichée n’est pas un risque absolu ; les cellules voisines d’un même jour ne sont pas indépendantes ; la saison 2025 a évalué deux décisions successives, toutes deux publiées. L’outil sert l’analyse rétrospective et ne remplace pas un système d’alerte officiel.
 
 Le premier benchmark chronologique, les expériences complémentaires et leur reproduction sont décrits dans [docs/HISTORIQUE.md](docs/HISTORIQUE.md).
+
+### Licence
+
+Le code est distribué sous licence [MIT](LICENSE) (Équipe PROJ-IASD12 · IASD17 · SIAD03). Les données restent sous licence CC BY 4.0 de leur producteur ; attributions dans [docs/SOURCES.md](docs/SOURCES.md).
