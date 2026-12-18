@@ -2,7 +2,7 @@
 
 Mini-projet de fouille de données (parcours A : classification supervisée). Six classifieurs du cours sont comparés pour distinguer les cellules-jours avec et sans détection satellitaire d’incendie, puis exposés dans une application Streamlit.
 
-[Rapport PDF](docs/Rapport_MiniProject.pdf) · [Source éditable](docs/Rapport_MiniProject.md) · [Guide de l’interface](docs/INTERFACE.md) · [Conformité au cahier des charges](docs/MATRICE_CONFORMITE.csv) · [Notebooks](notebooks/README.md) · [Historique](docs/HISTORIQUE.md)
+[Rapport PDF (29 pages)](docs/Rapport_MiniProject.pdf) · [Source éditable](docs/Rapport_MiniProject.md) · [Guide de l’interface](docs/INTERFACE.md) · [Conformité au cahier des charges](docs/MATRICE_CONFORMITE.csv) · [Notebooks](notebooks/README.md) · [Historique](docs/HISTORIQUE.md)
 
 **Sommaire.** [1. Présentation, objectifs et données](#1-présentation-objectifs-et-données) · [2. Installation et exécution](#2-installation-exécution-locale-et-accès-aux-données) · [3. Rôles et contributions](#3-rôles-des-membres-et-matrice-des-contributions) · [4. Résultats clés](#4-résultats-clés-et-synthèse)
 
@@ -35,7 +35,7 @@ cd Algeria-Wildfire-Risk-121k-Labelled-Cell-Days
 python3.12 -m venv .venv
 source .venv/bin/activate          # Windows PowerShell : .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt
-python -m pytest -q                # environ 1 minute
+python -m pytest -q                # 324 tests, environ 2 minutes
 python -m streamlit run src/app.py # ouvrir l’adresse locale affichée
 ```
 
