@@ -70,7 +70,7 @@ python -m src.build_report --verify                                         # co
 
 ## 3. Rôles des membres et matrice des contributions
 
-Conformément à la règle d’anonymat, seuls les codes étudiants figurent ici. Les contributions se vérifient dans l’historique Git et les Pull Requests.
+Conformément à la règle d’anonymat, seuls les codes étudiants figurent ici. Les contributions se vérifient dans l’historique Git et les Pull Requests. **Transparence :** les commits `0cffb3b` à `d9c9568` du 7 décembre 2026 ont été réalisés par SIAD03 avec Claude Code et sont signés « Claude », car l’identité Git n’avait pas pu être définie dans l’environnement distant ; ils ne sont pas réécrits.
 
 | Membre | Responsabilités |
 |---|---|
