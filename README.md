@@ -1,5 +1,7 @@
 # Wildfire Atlas — classification des détections d’incendie en Algérie
 
+**Application en ligne : [wildfire-atlas-algerie.streamlit.app](https://wildfire-atlas-algerie.streamlit.app)** (Streamlit Community Cloud, Python 3.12).
+
 Mini-projet de fouille de données (parcours A : classification supervisée). Six classifieurs du cours sont comparés pour distinguer les cellules-jours avec et sans détection satellitaire d’incendie, puis exposés dans une application Streamlit.
 
 [Rapport PDF (29 pages)](docs/Rapport_MiniProject.pdf) · [Source éditable](docs/Rapport_MiniProject.md) · [Guide de l’interface](docs/INTERFACE.md) · [Conformité au cahier des charges](docs/MATRICE_CONFORMITE.csv) · [Notebooks](notebooks/README.md) · [Historique](docs/HISTORIQUE.md)
@@ -39,7 +41,7 @@ python -m pytest -q                # 348 tests, environ 2 minutes
 python -m streamlit run src/app.py # ouvrir l’adresse locale affichée
 ```
 
-Sous Windows, définir `$env:PYTHONUTF8 = "1"` avant les commandes. Versions testées : scikit-learn 1.8.0, Streamlit 1.51.0, SHAP 0.54.1 (`requirements.txt`). Pas de déploiement en ligne.
+Sous Windows, définir `$env:PYTHONUTF8 = "1"` avant les commandes. Versions testées : scikit-learn 1.8.0, Streamlit 1.51.0, SHAP 0.54.1 (`requirements.txt`). Application déployée sur Streamlit Community Cloud : [wildfire-atlas-algerie.streamlit.app](https://wildfire-atlas-algerie.streamlit.app) (point d’entrée `src/app.py`, Python 3.12).
 
 **Parcours conseillé dans l’application** (neuf espaces). *Data Explorer* (statistiques descriptives, valeurs manquantes, histogrammes/KDE, fréquences et part de détections par modalité, corrélations, filtres) → *Scientific Insights* (protocole, tests statistiques) → *Model Arena* (optimisation K-Fold avant/après, ROC, précision-rappel, matrice de confusion à seuil réglable, interprétation ; test final 2025 de la décision gelée ; alertes 2024) → *Prediction Studio* (prédiction **instantanée** : scénarios tirés du train, curseurs sur les huit variables les plus influentes, comparaison des six modèles, courbe de sensibilité ; ou fichier CSV) → *Explainability* (SHAP) → *Key Findings* (cinq constats chiffrés) → *Team* (rôles et contributions).
 
