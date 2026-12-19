@@ -28,10 +28,8 @@ def code_of(name):
     return '\n'.join(c.source for c in nb.cells if c.cell_type == 'code')
 
 
-@pytest.mark.parametrize('name', NOTEBOOKS + SCRIPTS)
+@pytest.mark.parametrize('name', [n for n in NOTEBOOKS + SCRIPTS if n not in LEAK_DEMO])
 def test_no_forbidden_variable_in_modelling_sources(name):
-    if name in LEAK_DEMO:
-        pytest.skip('démonstration explicite de la fuite, refusée ensuite par check_features')
     # Une assertion d'exclusion (« assert not set(FEATURES) & {...} ») cite ces noms pour les refuser.
     code = '\n'.join(line for line in code_of(name).splitlines() if not line.lstrip().startswith('assert'))
     found = QUOTED.findall(code)
