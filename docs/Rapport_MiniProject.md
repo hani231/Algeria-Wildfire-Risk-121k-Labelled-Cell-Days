@@ -10,15 +10,13 @@ lang: fr
 toc-title: "Table des matières"
 ---
 
-> **Version du 7 décembre 2026.** Plan réorganisé selon le pipeline (première étude en annexe), questions de recherche explicites, ablation de l’encodage explicite (mois One-Hot, classe de danger FWI ordinale), application alignée sur la décision K-Fold avec prédiction instantanée, limites et considérations éthiques. Ce rapport répond aussi au retour pédagogique du 23 novembre 2026. Il est déposé sous le nom demandé `docs/Rapport_MiniProject.pdf`, intègre le benchmark XGBoost/AdaBoost avec `ColumnTransformer`, la matrice de confusion normalisée et la courbe précision-rappel, et ajoute le test de Kruskal–Wallis.
-
 # Introduction
 
 ## Résumé et question de recherche
 
 Peut-on distinguer les cellules-jours avec détection satellitaire à partir de la météo, de la végétation et de la saison ? La cible vaut 1 lorsqu’une détection répond aux critères du producteur. Les négatifs sont échantillonnés. La proportion de jours positifs dans le tableau dépend de ce plan de collecte.
 
-Notre comparaison porte sur six familles de classifieurs. Une première étude a utilisé cinq plis chronologiques et des grilles réduites ; sa règle gelée retrouve 900 des 1 122 détections de 2025 avec 4 814 faux positifs. Une seconde étude, qui forme le corps de ce rapport (la première est reportée en annexe), optimise systématiquement les six modèles par GridSearchCV ou RandomizedSearchCV avec K-Fold à cinq plis (1 860 ajustements), les compare avant et après réglage, puis gèle sur 2024 un SVM polynomial au seuil 0,20. Ouvert une seule fois après ce gel, le test 2025 donne une précision de 17,3 %, un rappel de 69,2 %, un F1 de 0,277, une ROC-AUC de 0,632 et une Average Precision de 0,187, avec 3 708 faux positifs. Le gain sur la première règle est réel mais modeste. Cinq familles de tests statistiques (Shapiro–Wilk, Mann–Whitney, khi-deux, Kruskal–Wallis, Spearman) et deux comparaisons de modèles (Friedman, McNemar) complètent l’analyse. Un benchmark complémentaire évalue XGBoost et AdaBoost dans des pipelines hermétiques à `ColumnTransformer`, avec matrice de confusion normalisée et courbe précision-rappel ; il ne modifie pas la décision gelée. La météo de la journée limite l’usage prospectif.
+Notre comparaison porte sur six familles de classifieurs. Une première étude a utilisé cinq plis chronologiques et des grilles réduites ; sa règle gelée retrouve 900 des 1 122 détections de 2025 avec 4 814 faux positifs. Une seconde étude, corps de ce rapport (la première est en annexe), optimise les six modèles par GridSearchCV ou RandomizedSearchCV avec K-Fold à cinq plis (1 860 ajustements), les compare avant et après réglage, puis gèle sur 2024 un SVM polynomial au seuil 0,20. Ouvert une seule fois après ce gel, le test 2025 donne une précision de 17,3 %, un rappel de 69,2 %, un F1 de 0,277, une ROC-AUC de 0,632 et une Average Precision de 0,187, avec 3 708 faux positifs. Le gain sur la première règle est réel mais modeste. Cinq familles de tests statistiques (Shapiro–Wilk, Mann–Whitney, khi-deux, Kruskal–Wallis, Spearman) et deux comparaisons de modèles (Friedman, McNemar) complètent l’analyse. Un benchmark complémentaire XGBoost/AdaBoost à `ColumnTransformer` ne modifie pas la décision gelée. La météo de la journée limite l’usage prospectif.
 
 ## Plan du rapport
 
@@ -31,9 +29,9 @@ Le rapport suit le pipeline de fouille de données. Le chapitre 2 décrit les do
 - **Q3.** Quelle performance la règle choisie sur 2024 atteint-elle sur la saison 2025, jamais utilisée pour un choix ?
 - **Q4.** Quelles variables portent les décisions du modèle retenu, et ces explications sont-elles cohérentes avec la physique du feu ?
 
-**Réponse au retour du 23 novembre 2026.** Les recommandations sont traitées aux endroits suivants : pipeline hermétique et `ColumnTransformer` (chapitres 3, 4 et 6) ; XGBoost/AdaBoost, matrice de confusion normalisée et courbe précision-rappel (chapitre 6) ; quatre volets analytiques de l’interface (chapitre 8) ; test de Kruskal–Wallis (section « Tests statistiques complémentaires », chapitre 2) ; rapport PDF de 15 à 30 pages déposé dans `docs/Rapport_MiniProject.pdf` (ce document).
+**Réponse au retour du 23 novembre 2026.** Pipeline hermétique et `ColumnTransformer` : chapitres 3, 4 et 6 ; XGBoost/AdaBoost, matrice normalisée et courbe précision-rappel : chapitre 6 ; quatre volets analytiques de l’interface : chapitre 8 ; Kruskal–Wallis : chapitre 2.
 
-**Règles du protocole.** La cible est `label`. Les années 2012–2023 servent à l’apprentissage, 2024 à la sélection et 2025 au test final. Les colonnes `split`, `sample_kind`, `n_detections` et `max_frp` décrivent la détection elle-même et sont exclues des prédicteurs. Tout prétraitement est appris dans les plis d’apprentissage, et aucun choix ne s’appuie sur 2025.
+**Règles du protocole.** Cible `label` ; apprentissage 2012–2023, sélection 2024, test final 2025. `split`, `sample_kind`, `n_detections` et `max_frp` décrivent la détection elle-même et sont exclus des prédicteurs ; tout prétraitement est appris dans les plis d’apprentissage et aucun choix ne s’appuie sur 2025.
 
 \newpage
 
@@ -380,9 +378,9 @@ L’indice FWI forme la première coupure, puis la sécheresse de fond (DC) et l
 
 ## Espaces de Wildfire Atlas
 
-![Wildfire Atlas. La carte regroupe les cellules-jours observées par cellule.](docs/interface-bureau.png){width=78%}
+<figure class="captures"><img src="docs/captures/prediction-studio.png" alt="Prediction Studio" /><img src="docs/captures/model-arena-test-2025.png" alt="Model Arena, test final 2025" /><img src="docs/captures/key-findings.png" alt="Key Findings" /><img src="docs/captures/data-explorer.png" alt="Data Explorer" /><figcaption>Wildfire Atlas (décembre 2026). De gauche à droite et de haut en bas : Prediction Studio, Model Arena (vue « Test final 2025 »), Key Findings et Data Explorer (statistiques descriptives).</figcaption></figure>
 
-Command Center synthétise la couverture. Data Explorer partage les filtres entre statistiques descriptives, données manquantes, histogramme/KDE, fréquences, corrélations et export. Geo Intelligence contrôle les coordonnées. Model Arena rattache scores, courbes et matrices à leurs fichiers d’expérience. Prediction Studio recalcule la classe et la probabilité à chaque modification, sans bouton : trois scénarios tirés d’observations réelles du train initialisent le formulaire, les huit variables les plus influentes (importance par permutation du SVM) sont réglables par curseur, et deux panneaux optionnels comparent les six modèles K-Fold sur la même saisie et tracent la probabilité en fonction d’une variable. Model Arena présente les fausses alertes par mois et par seuil en 2024 pour le modèle retenu, puis le résultat publié de la décision K-Fold sur 2025 dans une vue distincte ; la première décision n’y figure qu’en historique. Key Findings résume cinq constats chiffrés lus dans les résultats publiés, et Team affiche les rôles et la matrice des contributions. Le studio accepte également un CSV de 24 mesures par ligne et exporte les scores dans l’ordre du fichier. Scientific Insights présente le protocole, les tests appariés et un onglet consacré aux tests de Shapiro–Wilk, Mann–Whitney, khi-deux, Kruskal–Wallis et Spearman. Model Arena comporte une vue « Optimisation K-Fold (K = 5) » : avant/après, tableau multicritère, courbes ROC et précision-rappel, matrice de confusion à seuil réglable, erreurs par mois, Friedman, McNemar et test 2025. Les six pipelines optimisés et les deux pipelines de boosting sont utilisables dans Prediction Studio avec leur seuil 2024.
+Command Center synthétise la couverture. Data Explorer partage les filtres entre statistiques descriptives (dont médiane, IQR, asymétrie, aplatissement et coefficient de variation), données manquantes, histogramme/KDE, fréquences et part des détections par mois, année et classe de danger FWI, corrélations et export. Geo Intelligence contrôle les coordonnées. Model Arena rattache scores, courbes et matrices à leurs fichiers d’expérience. Prediction Studio recalcule la classe et la probabilité à chaque modification, sans bouton : trois scénarios tirés d’observations réelles du train initialisent le formulaire, les huit variables les plus influentes (importance par permutation du SVM) sont réglables par curseur, et deux panneaux optionnels comparent les six modèles K-Fold sur la même saisie et tracent la probabilité en fonction d’une variable. Model Arena présente les fausses alertes par mois et par seuil en 2024 pour le modèle retenu, puis le résultat publié de la décision K-Fold sur 2025 dans une vue distincte ; la première décision n’y figure qu’en historique. Key Findings résume cinq constats chiffrés lus dans les résultats publiés, et Team affiche les rôles et la matrice des contributions. Le studio accepte également un CSV de 24 mesures par ligne et exporte les scores dans l’ordre du fichier. Scientific Insights présente le protocole, les tests appariés et un onglet consacré aux tests de Shapiro–Wilk, Mann–Whitney, khi-deux, Kruskal–Wallis et Spearman. Model Arena comporte une vue « Optimisation K-Fold (K = 5) » : avant/après, tableau multicritère, courbes ROC et précision-rappel, matrice de confusion à seuil réglable, erreurs par mois, Friedman, McNemar et test 2025. Les six pipelines optimisés et les deux pipelines de boosting sont utilisables dans Prediction Studio avec leur seuil 2024.
 
 L’application couvre les quatre volets analytiques demandés : contrôle qualité (types, doublons, valeurs manquantes), EDA interactif (distributions, fréquences, corrélations, KDE), validation statistique formelle (Shapiro–Wilk, Mann–Whitney, khi-deux, Kruskal–Wallis, Spearman) et benchmark avec inférence par lot (Model Arena, Prediction Studio, import CSV et export des scores). Les dix pipelines sont exposés dans Model Arena ; XGBoost et AdaBoost y affichent leur courbe précision-rappel et leur matrice de confusion normalisée.
 
@@ -416,66 +414,54 @@ La commande `python -m src.optimisation --output results/local_runs/kfold` repro
 
 [Cahier du mini-projet](https://github.com/hosniadilemp-a11y/DataMiningProjectPage) · [Dictionnaire du producteur](https://github.com/Abdelmalek05/fire-detection-model/blob/0755f4e47f54a9e582b4f53d28f2a610098bbf1c/docs/DATASET.md) · [Jeu de données](https://www.kaggle.com/datasets/abdelmaleknedjar/algeria-wildfire-risk-121k-labelled-cell-days) · [Validation croisée scikit-learn](https://scikit-learn.org/stable/modules/cross_validation.html) · [XGBoost](https://arxiv.org/abs/1603.02754) · [AdaBoost](https://doi.org/10.1006/jcss.1997.1504) · [Test binomial exact SciPy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.binomtest.html) · [Kruskal–Wallis SciPy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.kruskal.html). Données sous CC BY 4.0, attributions complètes dans *docs/SOURCES.md*.
 
-# Annexe — Première étude : validation chronologique
+# Annexe — Première étude : validation chronologique {.unnumbered}
 
-## Évaluation chronologique
+## A.1 Évaluation chronologique {.unnumbered}
 
-Le train couvre 2012–2023. Chaque pli interne valide une année entière de 2019 à 2023 et n’apprend que sur les années antérieures. Cette adaptation du K-Fold demandé empêche l’apprentissage sur des années futures. Son acceptation pédagogique reste à confirmer. Le choix interne maximise le F1 moyen de la classe 1 à seuil 0,50. Imputation médiane, standardisation et pondérations sont apprises sur le sous-ensemble d’apprentissage de chaque pli.
+Chaque pli interne valide une année entière de 2019 à 2023 en n’apprenant que sur les années antérieures, ce qui empêche d’apprendre sur le futur. Le choix interne maximise le F1 moyen de la classe 1 au seuil 0,50 ; imputation médiane, standardisation et pondérations sont apprises dans chaque pli. La validation 2024 compare ensuite les six modèles aux seuils 0,20, 0,35 et 0,50 (à égalité : seuil le plus élevé, puis ordre alphabétique). Cette règle était fixée avant la comparaison, et l’artefact gagnant a été gelé dans Git avant l’ouverture de 2025, sans réajustement sur 2012–2024. L’examen répété de 2024 limite toutefois l’indépendance de toute estimation sur cette saison.
 
-La validation 2024 compare ensuite les six modèles et les seuils 0,20, 0,35 et 0,50 par F1. À égalité, priorité au seuil le plus élevé puis à l’ordre alphabétique. La règle et les candidats étaient fixés avant cette comparaison. L’examen historique répété de 2024 limite l’indépendance de toute estimation sur cette saison. L’artefact gagnant et son seuil ont été gelés dans Git avant l’ouverture de 2025. Aucun réajustement sur 2012–2024.
+## A.2 Qu’apprend-on avec un K-Fold classique ? {.unnumbered}
 
-
-## Qu’apprend-on avec un K-Fold classique ?
-
-Après le gel, nous avons exécuté GridSearchCV avec KFold à cinq plis mélangés (graine 42) sur les 104 979 lignes du train. Les six grilles, budgets d’apprentissage, pipelines et seuil de 0,50 sont ceux du benchmark. Chaque ligne participe une fois à la validation mélangée. Pour comparer les découpages, le tableau reprend pour chaque modèle les paramètres déjà gelés. Les deux premières colonnes donnent les F1 moyens sur les parties apprentissage et validation du KFold. La dernière reprend les validations annuelles du protocole principal.
+Après le gel, GridSearchCV avec KFold à cinq plis mélangés (graine 42) a été exécuté sur les 104 979 lignes du train, avec les grilles, budgets, pipelines et seuil 0,50 du benchmark et les paramètres déjà gelés. Les deux premières colonnes donnent les F1 moyens apprentissage et validation du KFold ; la dernière reprend les validations annuelles du protocole principal.
 
 {{KFOLD}}
 
-Pour la forêt, le F1 en validation mélangée atteint 0,563 contre 0,430 en validation chronologique. L’écart va dans l’autre sens pour le SVM. Les plis mélangés partagent des années entre apprentissage et validation, y compris des mesures postérieures aux observations classées. Ils estiment la classification de lignes tirées de ce même ensemble de saisons. Le protocole principal mesure le transfert à une année ultérieure. La composition des cohortes et parfois les tailles d’apprentissage changent aussi. Les différences observées ne permettent pas d’isoler un biais unique.
+Pour la forêt, le F1 mélangé atteint 0,563 contre 0,430 en chronologique ; l’écart s’inverse pour le SVM. Les plis mélangés partagent des saisons entre apprentissage et validation, alors que le protocole principal mesure le transfert à une année ultérieure ; cohortes et tailles d’apprentissage changent aussi, si bien qu’aucun biais unique ne peut être isolé. L’écart apprentissage–validation de K-NN (≈ 0,073) suggère une sensibilité aux observations d’apprentissage ; GaussianNB obtient ≈ 0,507 des deux côtés, ce qui ne prouve pas la généralisation à un autre climat. Aucune décision ne découle de ce diagnostic.
 
-L’écart apprentissage–validation de K-NN (environ 0,073) suggère une sensibilité aux observations d’apprentissage. GaussianNB obtient environ 0,507 des deux côtés. Des scores proches ne prouvent ni l’absence de sous-apprentissage ni la généralisation à un autre climat. Aucune décision de modèle ou de seuil ne découle de ce diagnostic.
+## A.3 Expérience secondaire K-NN et ACP {.unnumbered}
 
-## Expérience secondaire K-NN et ACP
+Les deux notebooks du lot secondaire utilisent 25 entrées (dont la normale NDVI), contre 24 pour le benchmark. Rechargée sous scikit-learn 1.9.0, la chaîne imputation, échelle, ACP à 95 % (12 composantes) et K-NN à 2 001 voisins donne une AP de 0,105225 sur les 8 423 lignes de 2024 ; les notebooks reproduisent 0,1046 sans ACP et 0,1049 avec 90 % de variance. Plusieurs réglages ayant été examinés sur 2024, ce léger écart demande confirmation ; le modèle officiel reste celui gelé avant 2025.
 
-Les deux notebooks du lot secondaire utilisent 25 entrées, dont la normale NDVI présente dans leurs listes locales. Le benchmark utilise 24 entrées. Dans un environnement distinct avec scikit-learn 1.9.0, la chaîne imputation, échelle, ACP à 95 % et K-NN avec 2 001 voisins a été rechargée. Ses 12 composantes donnent une Average Precision de 0,105225 sur les 8 423 lignes de 2024. Les notebooks reproduisent 0,1046 sans ACP et 0,1049 avec la rétention de 90 %. L’AP mesure ici la somme des précisions pondérées par les gains de rappel. Plusieurs réglages ont été examinés sur 2024. Le léger écart observé demande confirmation. Le modèle officiel, son schéma et sa décision restent ceux gelés avant 2025.
-
-
-## Variabilité entre saisons
+## A.4 Variabilité entre saisons {.unnumbered}
 
 {{PLIS}}
 
-Chaque colonne annuelle donne le F1 obtenu en validant sur cette seule année au seuil 0,50. La moyenne accorde le même poids à chaque saison. L’écart-type décrit les cinq scores observés. Il ne constitue pas un intervalle de confiance. La population de cellules et la fréquence des positifs varient entre saisons. Ces différences peuvent modifier le F1 même avec les mêmes hyperparamètres.
+Chaque colonne annuelle donne le F1 au seuil 0,50 en validant sur cette seule année ; la moyenne pondère également les saisons et l’écart-type décrit les cinq scores (ce n’est pas un intervalle de confiance). Population de cellules et fréquence des positifs varient entre saisons, ce qui modifie le F1 à hyperparamètres égaux.
 
-## Effet du nombre de lignes
+## A.5 Effet du nombre de lignes {.unnumbered}
 
 {{TAILLES}}
 
-Expérience complémentaire postérieure au gel. Chaque taille utilise trois tirages stratifiés (42, 43 et 44), les paramètres publiés et la validation 2024 entière. Les temps sont des moyennes en secondes. La dispersion décrit ici les tirages sur une même saison. La calibration interne du SVM utilise les observations du sous-ensemble d’apprentissage, sans contrainte chronologique interne. Les cinq plis externes restent chronologiques. Ces mesures ne modifient aucune décision publiée.
+Expérience postérieure au gel : trois tirages stratifiés par taille (graines 42 à 44), paramètres publiés, validation 2024 entière, temps moyens en secondes. Aucune décision publiée n’est modifiée.
 
+## A.6 Six familles et coût de recherche {.unnumbered}
 
-## Six familles et coût de recherche
+**Zero-R** prédit la classe majoritaire, sans hyperparamètre. **GaussianNB** (lois gaussiennes, hypothèse fragilisée par les corrélations météo) : le lissage de variance explore 14 valeurs de 10⁻¹² à 10 et retient 1 (F1 2024 : 0,176681 pour le lot historique à sept candidats, 0,173585 pour la grille étendue). **K-NN** (15/45 voisins, Manhattan/euclidienne, poids uniformes/inverses) retient 15 voisins euclidiens uniformes. **SVM** (linéaire, RBF, polynomial de degré 2, scores calibrés sur l’apprentissage) retient le noyau linéaire, C = 0,1. **L’arbre** (Gini/entropie, profondeur, feuilles, élagage) retient Gini, profondeur 10, 80 par feuille, alpha 0,0002. **La forêt** retient 32 arbres, profondeur 10, 50 par feuille, fraction 0,4 et classes équilibrées.
 
-**Zero-R** apprend la classe majoritaire et constitue le point de comparaison sans hyperparamètre. **GaussianNB** combine des distributions conditionnelles gaussiennes. Les corrélations météo fragilisent son hypothèse d’indépendance. Le lissage de variance explore 14 valeurs de 10⁻¹² à 10. La sélection retient 1. Le lot historique à sept candidats obtenait un F1 2024 de 0,176681 contre 0,173585 dans la grille étendue.
-
-**K-NN** vote à partir des distances entre observations standardisées. Les configurations comparent 15/45 voisins, les distances Manhattan/euclidienne et les poids uniformes/inverses. Le réglage retenu est 15 voisins euclidiens à poids uniformes. **SVM** ajuste une séparation de marge maximale et convertit les marges en scores probabilistes par calibration interne aux données d’apprentissage. Les six configurations explorent linéaire, RBF et polynomial de degré 2 avec régularisation et gamma. Le gagnant interne est linéaire, C = 0,1.
-
-**L’arbre** sépare les observations par seuils. Quatre configurations combinent Gini/entropie avec profondeur, taille des feuilles et élagage. Le nouvel arbre retient Gini, profondeur 10, minimum 80 par feuille et alpha 0,0002. Il remplace l’artefact historique scikit-learn 1.9.1 dans l’interface. **La forêt** moyenne plusieurs arbres bootstrap et échantillonne les variables aux divisions. Trois configurations comparent nombre d’arbres, profondeur, feuilles, fraction de variables et pondération. La sélection retient 32 arbres, profondeur 10, minimum 50 par feuille, fraction 0,4 et classes équilibrées.
-
-Les grilles sont limitées pour maîtriser le coût. Chaque pli d’apprentissage et ajustement final de K-NN est plafonné à 12 000 lignes, celui de SVM à 3 500, tirées de façon stratifiée avec graine 42. Les autres modèles utilisent tout le train autorisé. Les cohortes de validation restent entières. Les résultats ne caractérisent pas un SVM ou un K-NN ajusté sur 104 979 lignes.
+Pour maîtriser le coût, chaque ajustement de K-NN est plafonné à 12 000 lignes et celui du SVM à 3 500 (tirage stratifié, graine 42) ; les autres modèles utilisent tout le train et les validations restent entières.
 
 {{COUTS}}
 
-Recherche = temps mural pour la grille complète. Ajustement = entraînement final seul. Scores = prédiction des 8 423 lignes. Les temps dépendent de la machine.
+Temps muraux : grille complète, entraînement final, scores des 8 423 lignes (selon la machine).
 
+## A.7 Comparaison sur 2024 {.unnumbered}
 
-## Comparaison sur 2024
-
-Chaque ligne utilise la même cohorte et le seuil 0,50. L’accuracy équilibrée moyenne sensibilité et spécificité. L’Average Precision (AP) pondère la précision par les gains de rappel, selon la définition non interpolée de scikit-learn.
+Même cohorte et seuil 0,50 pour chaque ligne. L’accuracy équilibrée moyenne sensibilité et spécificité ; l’AP suit la définition non interpolée de scikit-learn.
 
 {{SCORES}}
 
 {{CONFUSIONS}}
 
-![Discrimination sur les scores de validation. Les pointillés indiquent la diagonale ROC et la prévalence pour la précision-rappel.](results/benchmark_final/courbes_2024.png){width=94%}
+![Discrimination sur les scores de validation. Les pointillés indiquent la diagonale ROC et la prévalence pour la précision-rappel.](results/benchmark_final/courbes_2024.png){width=52%}
 
-Les deux modèles supplémentaires, régression logistique et HistGradientBoosting, conservent leurs lots de 2024 (F1 respectifs 0,1847 et 0,1673 à 0,50). La sélection finale était limitée aux six modèles requis. Zero-R dépasse 92 % d’accuracy en prédisant toujours zéro et manque les 643 positifs. L’arbre et la forêt pondérés améliorent le rappel, avec davantage de fausses alertes.
+La régression logistique et HistGradientBoosting conservent leurs lots 2024 (F1 0,1847 et 0,1673 à 0,50). Zero-R dépasse 92 % d’accuracy en prédisant toujours zéro et manque les 643 positifs ; l’arbre et la forêt pondérés améliorent le rappel au prix de davantage de fausses alertes.

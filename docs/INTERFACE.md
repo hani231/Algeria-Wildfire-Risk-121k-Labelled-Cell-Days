@@ -30,7 +30,7 @@ Conserver le CSV brut dans data/raw/, le protocole dans config/ et les lots vers
 
 L’entrée Streamlit est src/app.py. Le module src/ui/shell.py porte la navigation, atlas.css les styles, geography.py la carte, pages.py la synthèse et le protocole, model_pages.py les espaces modèles et prédiction, prediction_enhanced.py l’import CSV et l’export du studio, shap_page.py l’espace Explicabilité. Les données et les artefacts sont chargés par services.py. Les tranches de score et le back-end SHAP résident dans src/explainability/. Les distributions et corrélations sont partagées avec la démo autonome dans src/eda_view.py.
 
-[Ordinateur](interface-bureau.png) · [Tablette](interface-tablette.png) · [Mobile](interface-mobile.png)
+[Ordinateur](interface-bureau.png) · [Tablette](interface-tablette.png) · [Mobile](interface-mobile.png) (premières versions) · Captures de décembre 2026 : [Prediction Studio](captures/prediction-studio.png) · [Model Arena](captures/model-arena-test-2025.png) · [Key Findings](captures/key-findings.png) · [Data Explorer](captures/data-explorer.png)
 
 ## Vérifier une observation et un résultat
 

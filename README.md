@@ -2,7 +2,7 @@
 
 Mini-projet de fouille de données (parcours A : classification supervisée). Six classifieurs du cours sont comparés pour distinguer les cellules-jours avec et sans détection satellitaire d’incendie, puis exposés dans une application Streamlit.
 
-[Rapport PDF](docs/Rapport_MiniProject.pdf) · [Source éditable](docs/Rapport_MiniProject.md) · [Guide de l’interface](docs/INTERFACE.md) · [Conformité au cahier des charges](docs/MATRICE_CONFORMITE.csv) · [Notebooks](notebooks/README.md) · [Historique](docs/HISTORIQUE.md)
+[Rapport PDF (29 pages)](docs/Rapport_MiniProject.pdf) · [Source éditable](docs/Rapport_MiniProject.md) · [Guide de l’interface](docs/INTERFACE.md) · [Conformité au cahier des charges](docs/MATRICE_CONFORMITE.csv) · [Notebooks](notebooks/README.md) · [Historique](docs/HISTORIQUE.md)
 
 **Sommaire.** [1. Présentation, objectifs et données](#1-présentation-objectifs-et-données) · [2. Installation et exécution](#2-installation-exécution-locale-et-accès-aux-données) · [3. Rôles et contributions](#3-rôles-des-membres-et-matrice-des-contributions) · [4. Résultats clés](#4-résultats-clés-et-synthèse)
 
@@ -35,7 +35,7 @@ cd Algeria-Wildfire-Risk-121k-Labelled-Cell-Days
 python3.12 -m venv .venv
 source .venv/bin/activate          # Windows PowerShell : .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt
-python -m pytest -q                # environ 1 minute
+python -m pytest -q                # 324 tests, environ 2 minutes
 python -m streamlit run src/app.py # ouvrir l’adresse locale affichée
 ```
 
@@ -43,7 +43,13 @@ Sous Windows, définir `$env:PYTHONUTF8 = "1"` avant les commandes. Versions tes
 
 **Parcours conseillé dans l’application** (neuf espaces). *Data Explorer* (statistiques descriptives, valeurs manquantes, histogrammes/KDE, fréquences et part de détections par modalité, corrélations, filtres) → *Scientific Insights* (protocole, tests statistiques) → *Model Arena* (optimisation K-Fold avant/après, ROC, précision-rappel, matrice de confusion à seuil réglable, interprétation ; test final 2025 de la décision gelée ; alertes 2024) → *Prediction Studio* (prédiction **instantanée** : scénarios tirés du train, curseurs sur les huit variables les plus influentes, comparaison des six modèles, courbe de sensibilité ; ou fichier CSV) → *Explainability* (SHAP) → *Key Findings* (cinq constats chiffrés) → *Team* (rôles et contributions).
 
-![Command Center de Wildfire Atlas](docs/interface-bureau.png)
+| Prediction Studio | Model Arena · Test final 2025 |
+|---|---|
+| ![Prediction Studio](docs/captures/prediction-studio.png) | ![Model Arena, vue Test final 2025](docs/captures/model-arena-test-2025.png) |
+| **Key Findings** | **Data Explorer** |
+| ![Key Findings](docs/captures/key-findings.png) | ![Data Explorer, statistiques descriptives](docs/captures/data-explorer.png) |
+
+Captures 1440 × 900 de l’application (décembre 2026), dans [docs/captures/](docs/captures/).
 
 **Reproduire les résultats** (dossiers de sortie neufs, la commande refuse d’écraser) :
 
@@ -70,7 +76,7 @@ python -m src.build_report --verify                                         # co
 
 ## 3. Rôles des membres et matrice des contributions
 
-Conformément à la règle d’anonymat, seuls les codes étudiants figurent ici. Les contributions se vérifient dans l’historique Git et les Pull Requests.
+Conformément à la règle d’anonymat, seuls les codes étudiants figurent ici. Les contributions se vérifient dans l’historique Git et les Pull Requests. **Transparence :** les commits `0cffb3b` à `d9c9568` du 7 décembre 2026 ont été réalisés par SIAD03 avec Claude Code et sont signés « Claude », car l’identité Git n’avait pas pu être définie dans l’environnement distant ; ils ne sont pas réécrits.
 
 | Membre | Responsabilités |
 |---|---|
@@ -163,3 +169,7 @@ L’importance par permutation (baisse d’AP 2024, 5 répétitions) place pour 
 Une détection satellitaire n’est pas un incendie confirmé ; les négatifs sont échantillonnés par le producteur, donc la probabilité affichée n’est pas un risque absolu ; les cellules voisines d’un même jour ne sont pas indépendantes ; la saison 2025 a évalué deux décisions successives, toutes deux publiées. L’outil sert l’analyse rétrospective et ne remplace pas un système d’alerte officiel.
 
 Le premier benchmark chronologique, les expériences complémentaires et leur reproduction sont décrits dans [docs/HISTORIQUE.md](docs/HISTORIQUE.md).
+
+### Licence
+
+Le code est distribué sous licence [MIT](LICENSE) (Équipe PROJ-IASD12 · IASD17 · SIAD03). Les données restent sous licence CC BY 4.0 de leur producteur ; attributions dans [docs/SOURCES.md](docs/SOURCES.md).
