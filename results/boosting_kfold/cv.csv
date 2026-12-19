@@ -1,0 +1,9 @@
+model,params,ap_cv,ap_cv_std,roc_auc_cv
+XGBoost,"{'learning_rate': 0.1, 'max_depth': 3, 'n_estimators': 200}",0.5424132187915734,0.07965994997548054,0.7589736931260139
+XGBoost,"{'learning_rate': 0.05, 'max_depth': 5, 'n_estimators': 200}",0.5432553351879694,0.07575236182608568,0.7605970507620926
+XGBoost,"{'learning_rate': 0.05, 'max_depth': 3, 'n_estimators': 400}",0.5442025364538721,0.07990341087647239,0.7598340317056109
+XGBoost,"{'learning_rate': 0.1, 'max_depth': 5, 'n_estimators': 200}",0.5390610297924117,0.0688388311361174,0.7575845625807156
+AdaBoost,"{'learning_rate': 0.5, 'n_estimators': 30}",0.4212494997471012,0.07418714038407433,0.7079357784980437
+AdaBoost,"{'learning_rate': 1.0, 'n_estimators': 30}",0.46520481117541007,0.07998381492426822,0.721300377653703
+AdaBoost,"{'learning_rate': 0.5, 'n_estimators': 60}",0.4535126213489414,0.07864290152834606,0.7203730756657061
+AdaBoost,"{'learning_rate': 1.0, 'n_estimators': 60}",0.4888778707529079,0.08307970486444603,0.7334475143729032
