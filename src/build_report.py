@@ -200,6 +200,17 @@ def kfold_tables():
                                 'average_precision_2024', 'roc_auc_2024']].rename(columns={
             'model': 'Modèle', 'variant': 'Entrées', 'cv_average_precision_mean': 'AP CV',
             'cv_average_precision_std': 'Écart-type', 'average_precision_2024': 'AP 2024', 'roc_auc_2024': 'ROC 2024'})
+    boost = ROOT/'results/boosting_kfold/validation_2024.csv'
+    if boost.is_file():
+        b = pd.read_csv(boost)
+        tables['BOOST_KFOLD'] = b[['model', 'ap_cv', 'ap_cv_std', 'average_precision_2024', 'roc_auc_2024',
+                                   'seuil_f1_2024', 'f1_2024']].rename(columns={
+            'model': 'Modèle', 'ap_cv': 'AP CV', 'ap_cv_std': 'Écart-type', 'average_precision_2024': 'AP 2024',
+            'roc_auc_2024': 'ROC 2024', 'seuil_f1_2024': 'Seuil', 'f1_2024': 'F1 2024'})
+    knn = ROOT/'results/knn_acp_kfold/meilleur_par_variante.csv'
+    if knn.is_file():
+        tables['KNN_ACP'] = pd.read_csv(knn).rename(columns={
+            'variante': 'Variante', 'k': 'k', 'ap_cv': 'AP CV', 'ap_cv_std': 'Écart-type', 'roc_auc_cv': 'ROC CV'})
     test = ROOT/'results/test_final_kfold/all_models.csv'
     if test.is_file():
         t = pd.read_csv(test).set_index('model')

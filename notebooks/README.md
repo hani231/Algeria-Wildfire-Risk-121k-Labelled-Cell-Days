@@ -8,8 +8,8 @@ Les notebooks se lisent dans l’ordre du pipeline. Ils sont exécutés et leurs
 | 2 | [02_preprocessing_encoding](02_preprocessing_encoding.ipynb) | Quelles colonnes fuient la cible, comment imputer, normaliser et encoder sans fuite, comment construire les plis K-Fold ? | SIAD03 |
 | 3 | [03_model_training_evaluation](03_model_training_evaluation.ipynb) | Quel gain apporte l’optimisation K-Fold des six modèles, quelles erreurs restent, que donne la décision gelée sur 2025 ? | SIAD03 |
 | 3 bis | [03_zeror_naive_bayes](03_zeror_naive_bayes.ipynb) | Expérience historique : Zero-R et Naïve Bayes expliqués pas à pas | SIAD03 |
-| 4 | [04_knn](04_knn.ipynb) | Lot secondaire : K-NN, choix de K et ACP | IASD12 |
-| 4 bis | [acp](acp.ipynb) | Lot secondaire : nombre de composantes principales et K-NN réduit | IASD12 |
+| 4 | [04_knn](04_knn.ipynb) | Lot secondaire : K-NN, choix de k par K-Fold (corrigé par SIAD03 d’après le travail d’IASD12) | IASD12, SIAD03 |
+| 4 bis | [acp](acp.ipynb) | Lot secondaire : variance de l’ACP sur le train et K-NN réduit, choix par K-Fold (corrigé par SIAD03 d’après le travail d’IASD12) | IASD12, SIAD03 |
 
 Exécution locale, depuis la racine et dans le venv du projet :
 
@@ -17,4 +17,4 @@ Exécution locale, depuis la racine et dans le venv du projet :
 python -m jupyter nbconvert --to notebook --execute --inplace notebooks/02_preprocessing_encoding.ipynb
 ```
 
-Les notebooks 04_knn et acp ont été produits avec scikit-learn 1.9.0 et 25 entrées : les rejouer dans un environnement séparé. Le notebook 01 réécrit les exports de `data/processed/` : l’exécuter dans un clone de travail.
+Les notebooks 04_knn et acp lisent `results/knn_acp_kfold/` (`python -m src.knn_acp_kfold --output …`) : 24 variables du protocole, `Pipeline` ajusté dans chaque pli du train, 2025 jamais chargé. Leur version d’origine (25 entrées dont `ndvi_normal`, 2025 transformé) reste dans l’historique Git (`git show 39531eb:notebooks/acp.ipynb`). Le notebook 01 réécrit les exports de `data/processed/` : l’exécuter dans un clone de travail.
