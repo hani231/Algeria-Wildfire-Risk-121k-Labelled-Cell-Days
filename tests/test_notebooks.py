@@ -4,7 +4,8 @@ import pytest
 
 from src.siad03_extensions.data import ROOT
 
-NOTEBOOKS = ['01_eda_and_cleaning', '02_preprocessing_encoding', '03_model_training_evaluation']
+# 04_knn et acp : lot d'IASD12 corrigé (24 variables, K-Fold sur le train, 2025 jamais chargé).
+NOTEBOOKS = ['01_eda_and_cleaning', '02_preprocessing_encoding', '03_model_training_evaluation', '04_knn', 'acp']
 
 
 @pytest.mark.parametrize('name', NOTEBOOKS)
