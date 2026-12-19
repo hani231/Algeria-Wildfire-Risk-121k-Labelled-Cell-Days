@@ -297,8 +297,6 @@ Sur 8 467 lignes, le résultat final comprend **900 vrais positifs, 222 faux né
 Le SVM K-Fold retrouve 776 des 1 122 détections avec 3 708 fausses alertes (précision 0,173, rappel 0,692, F1 0,277, ROC-AUC 0,632, AP 0,187). Par rapport à la première décision, il émet 1 106 fausses alertes de moins pour 124 détections retrouvées de moins, et ses mesures sans seuil progressent (ROC-AUC +0,022, AP +0,009). Sur 2025 il obtient aussi l’AP la plus élevée des six, ce qui suggère que le critère de sélection s’est transféré ; les écarts restent toutefois de l’ordre de 0,01. Le F1 plus élevé qu’en 2024 vient surtout de la prévalence (13,3 % contre 7,6 %).
 
 
-\newpage
-
 # Benchmark complémentaire : XGBoost et AdaBoost
 
 ## Objectif et protocole hermétique
@@ -325,14 +323,18 @@ La matrice normalisée par ligne complète les effectifs bruts : elle donne la p
 
 Au seuil 0,50, XGBoost obtient un F1 de 0,122, une AP de 0,108 et une ROC-AUC de 0,619 ; AdaBoost un F1 de 0,128, une AP de 0,101 et une ROC-AUC de 0,615. Les deux modèles retrouvent environ 13 % des 643 détections, avec une spécificité supérieure à 91 %. Le score de Brier est meilleur pour XGBoost (0,118) que pour AdaBoost (0,178), ce qui signale une calibration moins bonne de ce dernier.
 
+**Mêmes plis que les six modèles.** Pour rendre la comparaison directe, SIAD03 a repris les pipelines et les grilles d’IASD17 sans les modifier, avec le protocole commun : K-Fold groupé par année (K = 5) sur le train, sélection sur l’AP, puis validation 2024 au seuil de F1 maximal (`src/boosting_kfold.py`).
+
+{{BOOST_KFOLD}}
+
+XGBoost obtient la meilleure AP en validation croisée (0,544, au niveau de la forêt) mais une AP 2024 de 0,107, inférieure à celle du SVM (0,112) : la règle de décision fixée avant 2025 retient toujours le SVM.
+
 ## Lecture et limites
 
 Les courbes précision-rappel restent proches de la prévalence (0,076) et l’AP ne dépasse pas 0,108 : le signal capté est réel mais faible, comme pour les six modèles du benchmark principal. XGBoost et AdaBoost ne battent pas le SVM gelé, dont l’AP 2024 vaut 0,112 et dont le seuil 0,20 retrouve 446 détections. Le seuil commun de 0,50 pénalise le rappel des deux modèles ; un seuil plus bas augmenterait le rappel au prix de nombreuses fausses alertes, et le choisir sur 2024 reviendrait à sélectionner sur la validation. La décision gelée reste donc le SVM au seuil 0,20.
 
 Ce comparatif remplit néanmoins l’objectif méthodologique : il vérifie que deux familles de boosting, souvent performantes sur de grands jeux tabulaires, ne dominent pas ici un jeu de 24 variables corrélées, déséquilibré et soumis à un changement de prévalence entre 2012–2023 et 2024. Les pipelines sont sérialisés, les scores de validation sont reproduits à 10⁻⁶ près par les tests et les deux modèles sont disponibles dans Model Arena et Prediction Studio.
 
-
-\newpage
 
 # Interprétation des modèles
 
@@ -390,8 +392,6 @@ Depuis la racine, installer `requirements-dev.txt` sous Python 3.12. Lancer `pyt
 
 La commande `python -m src.optimisation --output results/local_runs/kfold` reproduit le lot K-Fold (environ 1 h 30 sur quatre cœurs) ; `python -m src.statistical_tests data --output …` et `models --output …` reproduisent les tests. Le lot de boosting se rejoue avec `python -m src.boosting_benchmark --output results/local_runs/boosting` (environ 4 min), puis `python -m src.boosting_figures` régénère les deux figures. Le PDF se reconstruit avec `PANDOC_PDF_ENGINE=weasyprint python -m src.build_report` et se contrôle avec `python -m src.build_report --verify`.
 
-\newpage
-
 # Conclusion et perspectives
 
 **Ce que montre l’étude.** Les six classifieurs du cours ont été optimisés par GridSearchCV ou RandomizedSearchCV avec un K-Fold à cinq plis groupés par année, puis comparés sur 2024 avec les mêmes métriques. L’optimisation améliore nettement l’arbre et K-NN en validation croisée ; elle apporte un gain plus modeste à la forêt, au SVM et à Naïve Bayes. Le test de Friedman confirme que les écarts entre modèles ne sont pas dus au hasard des plis, tandis que les écarts entre les meilleurs modèles sur 2024 restent de l’ordre de 0,01 d’AP. Le SVM polynomial gelé au seuil 0,20 retrouve 69 % des détections de 2025, au prix de 3 708 fausses alertes. Le benchmark complémentaire XGBoost/AdaBoost, avec prétraitement hermétique et seuil commun 0,50, ne dépasse pas le SVM : AP 0,108 et 0,101 contre 0,112, F1 0,122 et 0,128. La matrice normalisée montre que les deux modèles retrouvent environ 13 % des détections. Ce résultat négatif est informatif : le boosting ne compense ni le faible signal ni le changement de prévalence.
@@ -430,7 +430,11 @@ Pour la forêt, le F1 mélangé atteint 0,563 contre 0,430 en chronologique ; l�
 
 ## A.3 Expérience secondaire K-NN et ACP {.unnumbered}
 
-Les deux notebooks du lot secondaire utilisent 25 entrées (dont la normale NDVI), contre 24 pour le benchmark. Rechargée sous scikit-learn 1.9.0, la chaîne imputation, échelle, ACP à 95 % (12 composantes) et K-NN à 2 001 voisins donne une AP de 0,105225 sur les 8 423 lignes de 2024 ; les notebooks reproduisent 0,1046 sans ACP et 0,1049 avec 90 % de variance. Plusieurs réglages ayant été examinés sur 2024, ce léger écart demande confirmation ; le modèle officiel reste celui gelé avant 2025.
+La version d’origine d’IASD12 utilisait 25 entrées (dont la normale NDVI, exclue du protocole), transformait la partition 2025 et choisissait k et l’ACP sur 2024. Le lot corrigé par SIAD03 (`src/knn_acp_kfold.py`) garde sa démarche, imputation médiane, standardisation, ACP à 90, 95 ou 97 % de variance (9, 12 ou 14 composantes sur le train) puis K-NN, avec les 24 variables, un `Pipeline` par pli et un choix par K-Fold groupé par année sur l’AP ; 2025 n’est jamais chargé.
+
+{{KNN_ACP}}
+
+L’ACP ne fait pas gagner d’AP : le meilleur réglage reste le K-NN sans ACP à k = 401 (AP 2024 0,103, ROC-AUC 0,623, F1 0,183 au seuil 0,25), au niveau du K-NN optimisé du benchmark. La décision gelée n’est pas modifiée.
 
 ## A.4 Variabilité entre saisons {.unnumbered}
 

@@ -35,7 +35,7 @@ cd Algeria-Wildfire-Risk-121k-Labelled-Cell-Days
 python3.12 -m venv .venv
 source .venv/bin/activate          # Windows PowerShell : .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt
-python -m pytest -q                # 324 tests, environ 2 minutes
+python -m pytest -q                # 348 tests, environ 2 minutes
 python -m streamlit run src/app.py # ouvrir l’adresse locale affichée
 ```
 
@@ -167,6 +167,8 @@ L’importance par permutation (baisse d’AP 2024, 5 répétitions) place pour 
 ### Limites
 
 Une détection satellitaire n’est pas un incendie confirmé ; les négatifs sont échantillonnés par le producteur, donc la probabilité affichée n’est pas un risque absolu ; les cellules voisines d’un même jour ne sont pas indépendantes ; la saison 2025 a évalué deux décisions successives, toutes deux publiées. L’outil sert l’analyse rétrospective et ne remplace pas un système d’alerte officiel.
+
+**Lots d’IASD12 et d’IASD17 mis au protocole commun (v1.1).** Le K-NN/ACP d’IASD12 est rejoué avec les 24 variables (sans `ndvi_normal`), un `Pipeline` par pli et un choix par K-Fold, sans charger 2025 : meilleur réglage K-NN sans ACP, k = 401, AP CV 0,509, AP 2024 0,103 ([`results/knn_acp_kfold/`](results/knn_acp_kfold/)). XGBoost et AdaBoost d’IASD17 sont réévalués sur les mêmes plis K-Fold : AP CV 0,544 et 0,489, AP 2024 0,107 et 0,101 ([`results/boosting_kfold/`](results/boosting_kfold/)). La décision gelée ne change pas ; `tests/test_protocole_sources.py` refuse toute variable interdite ou sélection de 2025 dans ces sources.
 
 Le premier benchmark chronologique, les expériences complémentaires et leur reproduction sont décrits dans [docs/HISTORIQUE.md](docs/HISTORIQUE.md).
 

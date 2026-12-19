@@ -64,6 +64,23 @@ def confusion(label, score, threshold):
                         index=['Réel 0', 'Réel 1'], columns=['Prédit 0', 'Prédit 1'])
 
 
+def boosting_kfold():
+    """XGBoost et AdaBoost d'IASD17 sur les mêmes plis K-Fold (lot results/boosting_kfold)."""
+    path = ROOT / 'results/boosting_kfold/validation_2024.csv'
+    if not path.is_file():
+        return
+    table = pd.read_csv(path).set_index('model')
+    shown = table[['ap_cv', 'ap_cv_std', 'average_precision_2024', 'roc_auc_2024', 'seuil_f1_2024', 'f1_2024',
+                   'precision_2024', 'recall_2024']].rename(columns={
+        'ap_cv': 'AP CV', 'ap_cv_std': 'Écart-type', 'average_precision_2024': 'AP 2024', 'roc_auc_2024': 'ROC-AUC 2024',
+        'seuil_f1_2024': 'Seuil F1 2024', 'f1_2024': 'F1 2024', 'precision_2024': 'Précision 2024',
+        'recall_2024': 'Rappel 2024'})
+    with st.expander('Boosting (XGBoost, AdaBoost) sur les mêmes plis K-Fold'):
+        st.dataframe(shown.round(3), width='stretch')
+        st.caption('Lot d’IASD17 repris par SIAD03 : mêmes pipelines et grilles, sélection par AP sur les cinq plis '
+                   'groupés par année. Comparaison descriptive : la décision gelée ne change pas et 2025 n’est pas lu.')
+
+
 def optimisation():
     if not available():
         st.info('Le lot K-Fold n’est pas encore publié. Lancer `python -m src.optimisation --output …`.')
@@ -105,6 +122,7 @@ def optimisation():
     st.dataframe(part.rename(columns=LABELS).round(3), width='stretch')
     st.caption(f"Décision gelée : **{decision['model']}** au seuil **{decision['threshold']:.2f}** "
                f"(PR-AUC 2024 = {decision['average_precision_2024']:.3f}). Règle : {decision['rule']}")
+    boosting_kfold()
     roc, pr = _curves(preds, MANDATORY)
     left, right = st.columns(2)
     left.altair_chart(_line(roc, 'Taux de faux positifs', 'Rappel', 'Courbes ROC 2024'), width='stretch')
