@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+import numpy as np
 import pandas as pd
 
 from src.models import LOT
@@ -15,6 +16,9 @@ from src.siad03_extensions.data import ROOT
 
 SOURCE = ROOT / 'docs/Rapport_MiniProject.md'
 OUTPUT = ROOT / 'docs/Rapport_MiniProject.pdf'
+# GridSearchCV publie un écart type divisé par n ; tous les tableaux du rapport utilisent n − 1 (cinq plis).
+SAMPLE_STD = (5 / 4) ** 0.5
+LONG_TABLE = 12  # au-delà, un tableau peut se poursuivre sur la page suivante, en-têtes répétés
 
 
 def pandoc_binary():
@@ -33,7 +37,23 @@ def format_value(value):
     return f'{value:.3f}'.replace('.', ',') if isinstance(value, float) else str(value)
 
 
-def table(frame):
+def decimal(value, digits=3, sign=False):
+    """Nombre à virgule, vrai signe moins et signe plus facultatif."""
+    text = f'{value:+.{digits}f}' if sign else f'{value:.{digits}f}'
+    return text.replace('.', ',').replace('-', '−')
+
+
+def interval(low, high):
+    return f'[{decimal(low)} ; {decimal(high)}]'
+
+
+def french_range(stratum):
+    """« (26.3, 30.2] » devient « 26,3 à 30,2 » ; les bornes infinies deviennent « ≤ » et « > »."""
+    low, high = stratum.strip('(]').replace('.', ',').split(', ')
+    return f'≤ {high}' if low == '-inf' else f'> {low}' if high == 'inf' else f'{low} à {high}'
+
+
+def table(frame, caption=''):
     # Tables compactes : les en-têtes et noms de modèles gardent leur largeur naturelle.
     from string import Template
     def escape(value):
@@ -42,12 +62,14 @@ def table(frame):
     body = '\n'.join(' & '.join(escape(format_value(v)) for v in row) + r' \\'
                      for row in rows)
     return Template(r"""\begin{center}\small
+$caption
 \begin{tabular}{$align}
 \hline
 $body
 \hline
 \end{tabular}
-\end{center}""").substitute(align='l'+'r'*(len(frame.columns)-1), body=body)
+\end{center}""").substitute(align='l'+'r'*(len(frame.columns)-1), body=body,
+                                              caption=rf'\emph{{{escape(caption)}}}\\' if caption else '')
 
 
 def boosting_tables():
@@ -88,7 +110,6 @@ def boosting_tables():
 
 def published_tables():
     metrics = pd.read_csv(LOT/'metrics.csv').set_index('model')
-    final = json.loads((ROOT/'results/test_final/result.json').read_text())
     columns = {'accuracy':'Acc.', 'precision':'Préc.', 'recall':'Rappel', 'f1':'F1',
                'balanced_accuracy':'Acc. éq.', 'roc_auc':'ROC', 'average_precision':'AP'}
     core = metrics.rename_axis('Modèle').reset_index()
@@ -98,9 +119,9 @@ def published_tables():
     for name in metrics.index:
         search = pd.read_csv(LOT/f'{name}_cv.csv')
         selected = search.loc[search.mean_test_score.idxmax()]
-        folds.append({'Modèle': name, **{str(year): selected[f'split{i}_test_score']
-                      for i, year in enumerate(years)}, 'Moy.': selected.mean_test_score,
-                      'Éc. type': selected.std_test_score})
+        scores = {str(year): selected[f'split{i}_test_score'] for i, year in enumerate(years)}
+        folds.append({'Modèle': name, **scores, 'Moy.': selected.mean_test_score,
+                      'Éc. type': float(np.std(list(scores.values()), ddof=1))})
     sizes = pd.read_csv(ROOT/'results/post_freeze/size_2024/learning_curves.csv')
     summary = sizes.groupby(['model', 'n_fit']).agg(
         F1=('f1', 'mean'), dispersion=('f1', 'std'), fit=('fit_seconds', 'mean'),
@@ -110,22 +131,14 @@ def published_tables():
     paired = diagnostic.groupby('model')[['f1_fit','f1_check']].mean().reindex(metrics.index)
     paired['Chronologique'] = metrics.cv_f1
     paired = paired.rename(columns={'f1_fit':'KFold apprentissage', 'f1_check':'KFold validation'})
-    alerts = pd.read_csv(ROOT/'results/post_freeze/alerts_2024/thresholds.csv')
-    weather = pd.read_csv(ROOT/'results/post_freeze/development_profiles/erreurs_2024.csv')
-    temperature = weather.loc[weather.dimension.eq('temp_max'), ['stratum', 'n', 'tp', 'fp', 'fn', 'tn']].copy()
-    temperature['stratum'] = temperature.stratum.str.replace('-inf', '−∞').str.replace('inf', '+∞')
     statistics = []
     for pairing, suffix in [('Cellule et année', 'principal'), ('Cellule, année et mois', 'sensibilite_mois')]:
         effects = pd.read_csv(ROOT/f'results/audit_siad03/statistiques_{suffix}.csv').set_index('variable')
         statistics.append({'Appariement': pairing, 'Température maximale (°C)': effects.at['temp_max', 'ecart_annuel_moyen'],
                            'Humidité moyenne (points)': effects.at['rh_mean', 'ecart_annuel_moyen']})
-    return {**kfold_tables(), **boosting_tables(),
+    return {**kfold_tables(), **boosting_tables(), **decision_tables(),
+        'QUALITE': quality_table(),
         'APPARIEMENTS': pd.DataFrame(statistics),
-        'TEMPERATURE': temperature.rename(columns={'stratum': 'Intervalle (°C)', 'n': 'Cellules-jours',
-                                                   'tp': 'VP', 'fp': 'FP', 'fn': 'FN', 'tn': 'VN'}),
-        'ALERTES': alerts[['threshold', 'tp', 'fp', 'fn', 'precision', 'recall']].rename(
-            columns={'threshold': 'Seuil', 'tp': 'VP', 'fp': 'FP', 'fn': 'FN',
-                     'precision': 'Précision', 'recall': 'Rappel'}),
         'KFOLD': paired.rename_axis('Modèle').reset_index(),
         'PLIS': pd.DataFrame(folds), 'TAILLES': summary,
         'SCORES': core[['Modèle',*columns]].rename(columns=columns),
@@ -133,7 +146,50 @@ def published_tables():
             'cv_f1':'F1 CV','search_seconds':'Recherche (s)','fit_seconds':'Ajustement (s)','predict_seconds':'Scores (s)'}),
         'CONFUSIONS': core[['Modèle','tn','fp','fn','tp']].rename(columns={'tn':'VN','fp':'FP','fn':'FN','tp':'VP'}),
         'ABLATION': ablation.rename_axis('Variables').reset_index().rename(columns={'f1':'F1 moyen','average_precision':'AP moyenne'}),
-        'TEST': pd.DataFrame([{label:final[key] for key,label in columns.items()}]),
+    }
+
+
+def quality_table(rows=8):
+    """Variables dont la part hors des moustaches de Tukey est la plus élevée (train 2012–2023)."""
+    data = pd.read_csv(ROOT/'results/qualite_variables/variables_train.csv').head(rows)
+    return pd.DataFrame({'Variable': data.variable, 'Hors moustaches (%)': [decimal(100*v, 1) for v in data.part_extremes],
+                         'Asymétrie': [decimal(v, 2) for v in data.asymetrie], 'Minimum': [decimal(v, 2) for v in data['min']],
+                         'Médiane': [decimal(v, 2) for v in data.mediane], 'Maximum': [decimal(v, 2) for v in data['max']]})
+
+
+def alert_table(folder):
+    alerts = pd.read_csv(ROOT/f'results/{folder}/thresholds.csv')
+    alerts['threshold'] = [decimal(v, 2) for v in alerts.threshold]
+    return alerts[['threshold', 'tp', 'fp', 'fn', 'precision', 'recall', 'f1']].rename(columns={
+        'threshold': 'Seuil', 'tp': 'VP', 'fp': 'FP', 'fn': 'FN', 'precision': 'Précision', 'recall': 'Rappel', 'f1': 'F1'})
+
+
+def decision_tables():
+    """Modèle retenu (lot K-Fold) : seuils, erreurs et incertitude 2024 ; les deux décisions sur 2025."""
+    lot = ROOT/'results/analyse_2024_kfold'
+    errors = pd.read_csv(lot/'erreurs_2024.csv')
+    temperature = errors.loc[errors.dimension.eq('temp_max'), ['stratum', 'n', 'tp', 'fp', 'fn', 'tn', 'recall']].copy()
+    temperature['stratum'] = temperature.stratum.map(french_range)
+    spread = pd.read_csv(lot/'intervalles_2024.csv')
+    spread = spread[spread.bloc.eq('jour') & ~spread.modele.str.contains('première étude')]
+    reference = json.loads((ROOT/'results/optimisation_kfold/decision.json').read_text(encoding='utf-8'))['model']
+    uncertainty = pd.DataFrame([{
+        'Modèle': r.modele, 'AP 2024': r.ap, 'IC 95 % (AP)': interval(r.ap_bas, r.ap_haut), 'ROC-AUC': r.roc_auc,
+        'IC 95 % (ROC-AUC)': interval(r.roc_bas, r.roc_haut),
+        f'Écart d’AP au {reference}': 'référence' if r.modele == reference else decimal(r.ecart_ap, sign=True),
+        'IC 95 % (écart)': '—' if r.modele == reference else interval(r.ecart_bas, r.ecart_haut)}
+        for r in spread.itertuples()])
+    decisions = []
+    for label, folder in (('Première : SVM linéaire', 'test_final'), ('Retenue : SVM polynomial', 'test_final_kfold')):
+        r = json.loads((ROOT/f'results/{folder}/result.json').read_text(encoding='utf-8'))
+        decisions.append({'Décision': label, 'Seuil': decimal(r['threshold'], 2), 'VP': r['tp'], 'FP': r['fp'], 'FN': r['fn'],
+                          'VN': r['tn'], 'Préc.': r['precision'], 'Rappel': r['recall'], 'F1': r['f1'],
+                          'ROC': r['roc_auc'], 'AP': r['average_precision']})
+    return {
+        'ALERTES': alert_table('alertes_2024_kfold'), 'ALERTES_1': alert_table('post_freeze/alerts_2024'),
+        'TEMPERATURE': temperature.rename(columns={'stratum': 'Température maximale (°C)', 'n': 'Cellules-jours', 'tp': 'VP',
+                                                   'fp': 'FP', 'fn': 'FN', 'tn': 'VN', 'recall': 'Rappel'}),
+        'INCERTITUDE': uncertainty, 'DECISIONS_2025': pd.DataFrame(decisions),
     }
 
 
@@ -203,13 +259,16 @@ def kfold_tables():
     boost = ROOT/'results/boosting_kfold/validation_2024.csv'
     if boost.is_file():
         b = pd.read_csv(boost)
+        b['ap_cv_std'] *= SAMPLE_STD
         tables['BOOST_KFOLD'] = b[['model', 'ap_cv', 'ap_cv_std', 'average_precision_2024', 'roc_auc_2024',
                                    'seuil_f1_2024', 'f1_2024']].rename(columns={
             'model': 'Modèle', 'ap_cv': 'AP CV', 'ap_cv_std': 'Écart-type', 'average_precision_2024': 'AP 2024',
             'roc_auc_2024': 'ROC 2024', 'seuil_f1_2024': 'Seuil', 'f1_2024': 'F1 2024'})
     knn = ROOT/'results/knn_acp_kfold/meilleur_par_variante.csv'
     if knn.is_file():
-        tables['KNN_ACP'] = pd.read_csv(knn).rename(columns={
+        k = pd.read_csv(knn)
+        k['ap_cv_std'] *= SAMPLE_STD
+        tables['KNN_ACP'] = k.rename(columns={
             'variante': 'Variante', 'k': 'k', 'ap_cv': 'AP CV', 'ap_cv_std': 'Écart-type', 'roc_auc_cv': 'ROC CV'})
     test = ROOT/'results/test_final_kfold/all_models.csv'
     if test.is_file():
@@ -234,14 +293,30 @@ def verify_pdf(pdf):
 
 def build():
     docs = ROOT/'docs'
-    source = SOURCE.read_text()
+    source = SOURCE.read_text(encoding='utf-8')
     for image in re.findall(r'!\[[^\]]*\]\(([^)]+)\)', source):
         if not (ROOT / image).is_file():
             raise FileNotFoundError(f'Illustration absente du rapport : {image}')
     engine = os.environ.get('PANDOC_PDF_ENGINE', 'xelatex')
     for key, frame in published_tables().items():
-        source = source.replace('{{'+key+'}}', frame.to_html(index=False, float_format=lambda value: f'{value:.3f}'.replace('.', ','))
-                                if engine == 'weasyprint' else table(frame))
+        # Dans le rapport : {{CLE|Légende du tableau.}}
+        slot = re.compile(r'\{\{' + key + r'(?:\|([^{}]*))?\}\}')
+        if not slot.search(source):
+            raise ValueError(f'Tableau calculé mais absent du rapport : {key}')
+        caption = slot.search(source)[1] or ''
+        if engine == 'weasyprint':
+            rendered = frame.to_html(index=False, float_format=format_value,
+                                     classes='longue' if len(frame) > LONG_TABLE else None)
+            if caption:
+                rendered = re.sub(r'(<table[^>]*>)', lambda m: f'{m[1]}<caption>{caption}</caption>', rendered, count=1)
+            if len(frame) <= LONG_TABLE:  # la légende et le tableau restent sur la même page
+                rendered = f'<div class="tableau">{rendered}</div>'
+        else:
+            rendered = table(frame, caption)
+        source = slot.sub(lambda _: rendered, source)
+    missing = re.findall(r'\{\{\w+[^{}]*\}\}', source)
+    if missing:
+        raise ValueError(f'Tableaux demandés par le rapport mais non calculés : {missing}')
     with tempfile.TemporaryDirectory() as folder:
         expanded = Path(folder)/'report.md'
         if engine == 'weasyprint':
