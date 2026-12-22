@@ -80,7 +80,9 @@ python -m src.build_report --verify                                         # co
 
 ## 3. Rôles des membres et matrice des contributions
 
-Conformément à la règle d’anonymat, seuls les codes étudiants figurent ici. Les contributions se vérifient dans l’historique Git et les Pull Requests. **Transparence :** les commits `0cffb3b` à `d9c9568` du 7 décembre 2026 ont été réalisés par SIAD03 avec Claude Code et sont signés « Claude », car l’identité Git n’avait pas pu être définie dans l’environnement distant ; ils ne sont pas réécrits.
+Conformément à la règle d’anonymat, seuls les codes étudiants figurent ici. Les contributions se vérifient dans l’historique Git et les Pull Requests.
+
+**Transparence sur l’usage de l’IA.** L’équipe a utilisé l’assistant Claude Code. Au tag `v1.2-rendu`, 48 commits sur 199 (hors fusions) le mentionnent : 15 du 1er décembre 2026, 14 du 7, 14 du 19 et 5 du 22, tous réalisés par SIAD03. L’assistant n’a pas servi seulement à la rédaction, à la documentation et au débogage : il a aussi écrit du code et lancé des expériences, notamment les tests statistiques, l’optimisation K-Fold, la comparaison des modèles, des pages de l’application, des tests automatiques et le rapport. Les commits concernés se retrouvent avec `git log --no-merges -i --grep=claude v1.2-rendu`. Neuf d’entre eux (`0cffb3b` à `d9c9568`, 7 décembre) sont signés « Claude », car l’identité Git n’avait pas pu être définie dans l’environnement distant ; ils ne sont pas réécrits. Aucun modèle de langage ne sert de modèle de prédiction, et l’équipe reste responsable de l’exactitude du code et des résultats.
 
 | Membre | Responsabilités |
 |---|---|
