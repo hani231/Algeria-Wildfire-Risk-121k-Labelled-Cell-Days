@@ -15,7 +15,7 @@
   },
   {
    "code": "IASD12",
-   "role": "Dépôt, cadrage initial et lot K-NN/ACP (39531eb : deux notebooks, résumé, quatre objets scikit-learn 1.9.0). Lot corrigé par SIAD03 d’après le travail d’IASD12 (décembre 2026) : 24 variables, K-Fold sur le train, 2025 jamais chargé (results/knn_acp_kfold)."
+   "role": "Dépôt, cadrage initial et lot K-NN/ACP (39531eb : deux notebooks, résumé et quatre modèles sauvegardés, ces derniers conservés dans l’historique à ce commit). Lot corrigé par SIAD03 d’après le travail d’IASD12 (décembre 2026) : 24 variables, K-Fold sur le train, 2025 jamais chargé (results/knn_acp_kfold)."
   }
  ],
  "matrix": [
