@@ -1,0 +1,10 @@
+{
+  "source": "results/optimisation_kfold/predictions_validation.csv et results/benchmark_final/predictions_validation.csv",
+  "model": "SVM",
+  "threshold": 0.2,
+  "replications": 2000,
+  "seed": 42,
+  "blocs": "journées puis semaines ISO entières, tirées avec remise",
+  "test_2025_loaded": false,
+  "note": "Analyse descriptive : la décision gelée reste inchangée."
+}

@@ -70,6 +70,7 @@ def boosting_kfold():
     if not path.is_file():
         return
     table = pd.read_csv(path).set_index('model')
+    table['ap_cv_std'] *= (5 / 4) ** .5  # le lot publie l'écart type à n ; l'application emploie n − 1
     shown = table[['ap_cv', 'ap_cv_std', 'average_precision_2024', 'roc_auc_2024', 'seuil_f1_2024', 'f1_2024',
                    'precision_2024', 'recall_2024']].rename(columns={
         'ap_cv': 'AP CV', 'ap_cv_std': 'Écart-type', 'average_precision_2024': 'AP 2024', 'roc_auc_2024': 'ROC-AUC 2024',

@@ -64,12 +64,12 @@ def findings():
             y=alt.Y('part:Q', title='Part avec détection', axis=alt.Axis(format='%')),
             tooltip=[alt.Tooltip('mois:N', title='Mois'), alt.Tooltip('part:Q', format='.1%', title='Part'),
                      alt.Tooltip('n:Q', title='Effectif')])
-        st.altair_chart(chart, use_container_width=True)
+        st.altair_chart(chart, width='stretch')
         peak = months.part.idxmax()
         st.caption(f'Le pic est atteint en {MONTHS[peak - 1].lower()} ({months.part.max():.1%}). '
                    'Le mois et le jour de l’année portent une information réelle.')
     st.markdown('**3 · Le choix du modèle sans regarder 2025**')
-    st.dataframe(kfold_table(), use_container_width=True)
+    st.dataframe(kfold_table(), width='stretch')
     st.caption(f'Règle figée avant le test : {decision["rule"]} Modèle retenu : {decision["model"]}, '
                f'seuil {decision["threshold"]:.2f}. La validation croisée groupe les années (K = 5).')
     st.markdown('**4 · Un résultat 2025 utile mais modeste**')
@@ -89,7 +89,7 @@ def findings():
         y=alt.Y('Variable:N', sort='-x', title=None),
         tooltip=['Variable', alt.Tooltip('ap_drop_mean:Q', format='.4f', title='Baisse moyenne'),
                  alt.Tooltip('ap_drop_std:Q', format='.4f', title='Écart type')])
-    st.altair_chart(bars, use_container_width=True)
+    st.altair_chart(bars, width='stretch')
     alerts = pd.read_csv(ALERTS).set_index('threshold').loc[decision['threshold']]
     st.caption(f'Température, vent et sécheresse profonde (DC) expliquent l’essentiel du signal. Sur 2024, '
                f'le seuil {decision["threshold"]:.2f} déclenche {int(alerts.tp + alerts.fp):,} alertes pour '
@@ -106,8 +106,8 @@ def team():
     st.subheader('Rôles')
     st.caption('Seuls les codes étudiants sont publiés. Chaque contribution se vérifie dans l’historique Git.')
     st.dataframe(pd.DataFrame(data['roles']).rename(columns={'code': 'Membre', 'role': 'Responsabilités'}),
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, width='stretch')
     st.subheader('Matrice des contributions')
     matrix = pd.DataFrame(data['matrix'], columns=['Tâche', *data['members']])
-    st.dataframe(matrix, hide_index=True, use_container_width=True)
+    st.dataframe(matrix, hide_index=True, width='stretch')
     st.caption('● responsable principal · ○ contribution.')
